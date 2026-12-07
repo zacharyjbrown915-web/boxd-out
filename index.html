@@ -617,7 +617,18 @@
     </div>
   </div>
 
-  <!-- Optional Firebase SDKs (Gracefully falls back to local/online hybrid if no external config) -->
+<script>
+    window.__app_id = "boxd-out-prod";
+    window.__firebase_config = {
+      apiKey: "AIzaSyAInFpqFvR0QJCS8g1nf7WwN4MyuKzZWrY",
+      authDomain: "boxd-out.firebaseapp.com",
+      projectId: "boxd-out",
+      storageBucket: "boxd-out.firebasestorage.app",
+      messagingSenderId: "650052209433",
+      appId: "1:650052209433:web:790a4a1603dc2a3ae65388"
+    };
+  </script>
+  
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
