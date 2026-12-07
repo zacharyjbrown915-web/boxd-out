@@ -1,24 +1,53 @@
 name: Weekly Letterboxd RSS Collector
 
+
+
 on:
-schedule:
-- cron: '0 5 * * 1'
-workflow_dispatch:
+
+  schedule:
+
+    - cron: '0 5 * * 1'
+
+  workflow_dispatch:
+
+
 
 jobs:
-collect-reviews:
-runs-on: ubuntu-latest
-steps:
-- name: Checkout repository
-uses: actions/checkout@v4
-- name: Set up Node.js
-uses: actions/setup-node@v4
-with:
-node-version: '20'
-- name: Install dependencies
-run: npm install firebase-admin fast-xml-parser
-- name: Run Letterboxd RSS collector
-env:
-FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-BOXD_APP_ID: boxd-out-prod
-run: node collect_reviews.js
+
+  collect-reviews:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+
+
+      - name: Set up Node.js
+
+        uses: actions/setup-node@v4
+
+        with:
+
+          node-version: '20'
+
+
+
+      - name: Install dependencies
+
+        run: npm install firebase-admin fast-xml-parser
+
+
+
+      - name: Run Letterboxd RSS collector
+
+        env:
+
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+          BOXD_APP_ID: boxd-out-prod
+
+        run: node collect_reviews.js
