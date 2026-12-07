@@ -43,8 +43,8 @@ const REVIEWER_ROSTER = [
   { username: 'criterion', deck: 'classics' },
   { username: 'mubi', deck: 'classics' },
   { username: 'a24', deck: 'modern2020s' },
-  { username: 'neonrated', deck: 'modern2020s' }
-  { username: 'echo8s', deck: 'unhinged' }
+  { username: 'neonrated', deck: 'modern2020s' },
+  { username: 'echo8s', deck: 'unhinged' },
 ];
 
 const APP_ID = process.env.BOXD_APP_ID || 'boxd-out-prod';
