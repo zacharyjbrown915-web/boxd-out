@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOXD OUT — The Letterboxd Review Gameshow</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+          },
+          colors: {
+            lb: {
+              bg: '#14181C',
+              card: '#1F252B',
+              surface: '#2C3440',
+              hover: '#36414F',
+              border: '#445566',
+              text: '#9AB',
+              light: '#DDEEFF',
+              green: '#00E054',
+              orange: '#FF8000',
+              blue: '#40BCF4',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #14181C;
+      color: #DDEEFF;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Stage Spotlight & Subtle Grid Backdrop */
+    .stage-backdrop {
+      background-image:
+        radial-gradient(ellipse 75% 45% at 50% 0%, rgba(0, 224, 84, 0.12), transparent 65%),
+        radial-gradient(ellipse 55% 40% at 15% 15%, rgba(255, 128, 0, 0.10), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 85% 15%, rgba(64, 188, 244, 0.10), transparent 60%),
+        linear-gradient(to bottom, #14181C, #0F1317);
+    }
+
+    .spotlight-sweep {
+      animation: spotlightPulse 6s ease-in-out infinite alternate;
+    }
+
+    @keyframes spotlightPulse {
+      0% { opacity: 0.55; transform: translateY(0px) scale(1); }
+      100% { opacity: 0.95; transform: translateY(6px) scale(1.03); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(12px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .option-btn {
+      transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.2s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background-color: #36414F;
+      border-color: #40BCF4;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(0px) scale(0.99);
+    }
+
+    .redact-pill {
+      background: linear-gradient(90deg, rgba(255, 128, 0, 0.18), rgba(64, 188, 244, 0.18));
+      border: 1px dashed rgba(221, 238, 255, 0.35);
+      color: #DDEEFF;
+      padding: 0.05em 0.45em;
+      border-radius: 0.375rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78em;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #14181C; }
+    ::-webkit-scrollbar-thumb { background: #2C3440; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #445566; }
+  </style>
+</head>
+<body class="stage-backdrop flex flex-col justify-between selection:bg-lb-green selection:text-lb-bg">
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-lb-bg/85 border-b border-lb-border/70">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <button id="brand-home-btn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="flex items-center gap-1 bg-lb-surface px-2.5 py-1.5 rounded-lg border border-lb-border group-hover:border-lb-green transition">
+          <span class="w-3 h-3 rounded-full bg-lb-orange inline-block"></span>
+          <span class="w-3 h-3 rounded-full bg-lb-green inline-block"></span>
+          <span class="w-3 h-3 rounded-full bg-lb-blue inline-block"></span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-black tracking-tight text-lg sm:text-xl text-white">BOXD OUT</span>
+            <span class="text-[10px] font-extrabold uppercase tracking-widest px-1.5 py-0.5 rounded bg-lb-orange/20 text-lb-orange border border-lb-orange/40">GAMESHOW</span>
+          </div>
+          <p class="text-[11px] text-lb-text hidden sm:block">Guess the film behind the Letterboxd review</p>
+        </div>
+      </button>
+
+      <!-- Live HUD Stats (Shown during active game) -->
+      <div id="hud-stats" class="hidden flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+        <div class="flex items-center gap-1.5 bg-lb-surface px-2.5 py-1.5 rounded-lg border border-lb-border">
+          <span class="text-lb-text font-semibold">ROUND</span>
+          <span id="hud-round" class="font-extrabold text-white">1/10</span>
+        </div>
+
+        <div id="hud-lives-box" class="hidden flex items-center gap-1 bg-lb-surface px-2.5 py-1.5 rounded-lg border border-lb-border">
+          <span class="text-lb-text font-semibold mr-0.5">LIVES</span>
+          <span id="hud-lives" class="font-extrabold text-rose-400">♥♥♥</span>
+        </div>
+
+        <div id="hud-timer-box" class="hidden flex items-center gap-1.5 bg-lb-surface px-2.5 py-1.5 rounded-lg border border-lb-orange/60">
+          <span class="text-lb-orange font-bold">⚡</span>
+          <span id="hud-timer" class="font-black text-white tabular-nums">20.0s</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-lb-surface px-2.5 py-1.5 rounded-lg border border-lb-border">
+          <span class="text-lb-text font-semibold">STREAK</span>
+          <span id="hud-streak" class="font-extrabold text-lb-orange">0🔥</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-lb-surface px-2.5 py-1.5 rounded-lg border border-lb-border">
+          <span class="text-lb-text font-semibold">SCORE</span>
+          <span id="hud-score" class="font-extrabold text-lb-green tabular-nums">0</span>
+        </div>
+      </div>
+
+      <!-- Right Action Controls -->
+      <div class="flex items-center gap-2">
+        <button id="open-account-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-lb-surface hover:bg-lb-hover text-lb-light border border-lb-border transition">
+          <span>👤</span>
+          <span id="header-account-label">Account</span>
+        </button>
+
+        <button id="open-rss-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-lb-blue/15 hover:bg-lb-blue/25 text-lb-blue border border-lb-blue/40 transition">
+          <span>📡</span>
+          <span>RSS</span>
+        </button>
+
+        <button id="sound-toggle-btn" type="button" aria-label="Toggle Sound" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-lb-surface hover:bg-lb-hover text-lb-light border border-lb-border transition">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="relative z-10 flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">
+    <!-- Toast / Inline Notice Banner -->
+    <div id="global-toast" class="hidden mb-4 px-4 py-2.5 rounded-xl bg-lb-surface border border-lb-blue/50 text-xs sm:text-sm text-lb-light flex items-center justify-between gap-3 animate-pop">
+      <span id="global-toast-text"></span>
+      <button id="global-toast-close" type="button" class="text-lb-text hover:text-white font-bold px-1.5">✕</button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: START / LOBBY SCREEN                                        -->
+    <!-- ===================================================================== -->
+    <section id="screen-start" class="space-y-6 animate-pop">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-2xl bg-lb-card border border-lb-border p-6 sm:p-8 shadow-2xl">
+        <div class="spotlight-sweep pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-56 rounded-full bg-lb-green/10 blur-3xl"></div>
+        <div class="relative z-10 text-center max-w-2xl mx-auto">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lb-surface border border-lb-border text-xs font-bold text-lb-green mb-3">
+            <span>🎬</span>
+            <span>4 CURATED DECKS (105+ REVIEWS EACH) • DAILY 1AM EST BLITZ</span>
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white mb-2.5">
+            Read the Review. <span class="text-lb-green">Nail the Film.</span>
+          </h1>
+          <p class="text-sm sm:text-base text-lb-text leading-relaxed">
+            Step into the spotlight and identify movies from dramatic, hilarious, and unhinged Letterboxd-style reviews. Pick from 4 four-option choices, use lifelines, or race the clock in today's Daily Niche Blitz.
+          </p>
+
+          <!-- Signed-in Account Summary Strip -->
+          <div id="lobby-account-strip" class="mt-5 inline-flex flex-wrap items-center justify-center gap-3 px-4 py-2 rounded-xl bg-lb-bg/80 border border-lb-border text-xs">
+            <span class="text-lb-text">Playing as <strong id="lobby-username" class="text-white">Guest Cinephile</strong></span>
+            <span class="text-lb-border">•</span>
+            <span class="text-lb-text">Accuracy: <strong id="lobby-acc" class="text-lb-green">—</strong></span>
+            <span class="text-lb-text">Avg Speed: <strong id="lobby-speed" class="text-lb-blue">—</strong></span>
+            <span class="text-lb-text">Daily Streak: <strong id="lobby-streak" class="text-lb-orange">0🔥</strong></span>
+            <button id="lobby-signin-cta" type="button" class="underline font-bold text-lb-orange hover:text-white ml-1">Sign In / Create Account</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1: Choose Your Deck -->
+      <div class="rounded-2xl bg-lb-card border border-lb-border p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-lb-orange/20 text-lb-orange text-xs flex items-center justify-center font-black">1</span>
+              <span>Choose a Trivia Deck</span>
+            </h2>
+            <p class="text-xs text-lb-text mt-0.5">Active Deck: <strong id="active-deck-label" class="text-lb-light">All-Time Classics & Hits</strong> (<span id="active-deck-count">105</span> reviews)</p>
+          </div>
+          <button id="lobby-rss-shortcut" type="button" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-lb-surface hover:bg-lb-hover text-lb-blue border border-lb-border transition">
+            + Import Letterboxd RSS
+          </button>
+        </div>
+
+        <div id="deck-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Step 2: Choose Game Mode & Start -->
+      <div class="rounded-2xl bg-lb-card border border-lb-border p-5 sm:p-6 shadow-xl">
+        <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2 mb-4">
+          <span class="w-6 h-6 rounded-full bg-lb-green/20 text-lb-green text-xs flex items-center justify-center font-black">2</span>
+          <span>Select Show Format & Start</span>
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Mode 1: 10 Rounds -->
+          <div class="flex flex-col justify-between rounded-xl bg-lb-bg/80 border border-lb-border p-4 hover:border-lb-green/70 transition">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-lb-green/15 text-lb-green">CLASSIC</span>
+                <span class="text-xs font-bold text-lb-text">10 Rounds</span>
+              </div>
+              <h3 class="text-lg font-black text-white mb-1">10-Round Show</h3>
+              <p class="text-xs text-lb-text leading-relaxed mb-4">
+                Ten curated reviews with streak multipliers, 50/50, and Genre Clue lifelines. Earn your cinephile rank!
+              </p>
+            </div>
+            <button id="start-standard-btn" type="button" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-sm bg-lb-green hover:bg-[#19f068] text-lb-bg shadow-lg shadow-lb-green/20 transition">
+              PLAY 10 ROUNDS
+            </button>
+          </div>
+
+          <!-- Mode 2: Endless -->
+          <div class="flex flex-col justify-between rounded-xl bg-lb-bg/80 border border-lb-border p-4 hover:border-lb-blue/70 transition">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-lb-blue/15 text-lb-blue">SURVIVAL</span>
+                <span class="text-xs font-bold text-lb-text">3 Lives</span>
+              </div>
+              <h3 class="text-lg font-black text-white mb-1">Endless Marathon</h3>
+              <p class="text-xs text-lb-text leading-relaxed mb-4">
+                Three strikes and curtain call. Keep answering to climb your streak and chase an unstoppable high score.
+              </p>
+            </div>
+            <button id="start-endless-btn" type="button" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-sm bg-lb-blue hover:bg-[#5ec8f8] text-lb-bg shadow-lg shadow-lb-blue/20 transition">
+              START ENDLESS
+            </button>
+          </div>
+
+          <!-- Mode 3: Daily Niche Blitz -->
+          <div class="flex flex-col justify-between rounded-xl bg-lb-bg/80 border border-lb-orange/60 p-4 hover:border-lb-orange transition">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-lb-orange/20 text-lb-orange">DAILY • 5 REVIEWS</span>
+                <span id="daily-cycle-badge" class="text-[11px] font-bold text-lb-light">Resets 1AM EST</span>
+              </div>
+              <h3 class="text-lg font-black text-white mb-1">Daily Niche Blitz</h3>
+              <p class="text-xs text-lb-text leading-relaxed mb-2">
+                5 niche & festival deep cuts with a 20s speed timer. Faster answers = bigger Krillion-style multipliers!
+              </p>
+              <p id="daily-reset-countdown" class="text-[11px] font-semibold text-lb-orange mb-3"></p>
+            </div>
+            <button id="start-daily-btn" type="button" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-sm bg-lb-orange hover:bg-[#ff9429] text-lb-bg shadow-lg shadow-lb-orange/20 transition">
+              PLAY DAILY BLITZ
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: ACTIVE GAMEPLAY STAGE                                      -->
+    <!-- ===================================================================== -->
+    <section id="screen-game" class="hidden space-y-5 animate-pop">
+      <!-- Active Deck Strip + Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-lb-card border border-lb-border text-xs">
+        <div class="flex items-center gap-2">
+          <span class="text-lb-text">Deck:</span>
+          <strong id="game-deck-name" class="text-white">All-Time Classics & Hits</strong>
+          <button id="game-change-deck-btn" type="button" class="text-lb-blue hover:underline font-bold ml-1">(Change)</button>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="game-mode-label" class="font-extrabold uppercase tracking-wider text-lb-green">10-ROUND SHOW</span>
+          <button id="quit-to-lobby-btn" type="button" class="text-lb-text hover:text-white font-semibold">Exit to Lobby</button>
+        </div>
+      </div>
+
+      <!-- Reflex Speed Bar (Shown in Daily Niche Blitz) -->
+      <div id="reflex-meter-box" class="hidden rounded-xl bg-lb-card border border-lb-border p-3.5">
+        <div class="flex items-center justify-between text-xs font-extrabold mb-1.5">
+          <span class="text-lb-orange flex items-center gap-1.5">
+            <span>⚡</span>
+            <span>REFLEX MULTIPLIER METER</span>
+          </span>
+          <span id="reflex-multiplier-readout" class="text-lb-green">MAX SPEED BONUS (2.0x)</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-lb-bg overflow-hidden border border-lb-border/60">
+          <div id="reflex-meter-fill" class="h-full w-full bg-gradient-to-r from-lb-green via-lb-blue to-lb-orange transition-all duration-100"></div>
+        </div>
+      </div>
+
+      <!-- Review Card -->
+      <div class="relative rounded-2xl bg-lb-card border border-lb-border overflow-hidden shadow-2xl">
+        <div class="h-1.5 w-full bg-gradient-to-r from-lb-orange via-lb-green to-lb-blue"></div>
+        <div class="p-5 sm:p-7">
+          <!-- Reviewer Meta Row -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3">
+              <div id="rev-avatar" class="w-10 h-10 rounded-full bg-lb-surface border border-lb-border flex items-center justify-center font-black text-sm text-lb-green">
+                LB
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span id="rev-author" class="font-bold text-sm text-white">@film_gremlin</span>
+                  <span id="rev-year-badge" class="text-[11px] px-2 py-0.5 rounded bg-lb-surface text-lb-text font-semibold"></span>
+                </div>
+                <div id="rev-stars" class="text-sm text-lb-green tracking-wider leading-tight">★★★★★</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-lb-surface border border-lb-border text-xs font-bold text-lb-orange">
+              <span>♥</span>
+              <span id="rev-likes">1,240</span>
+              <span class="text-lb-text font-medium">likes</span>
+            </div>
+          </div>
+
+          <!-- Review Quote Body -->
+          <blockquote id="rev-quote" class="font-serif text-xl sm:text-2xl leading-relaxed text-white my-2">
+            “Review text loads here...”
+          </blockquote>
+
+          <!-- Genre Clue / Lifeline Banner -->
+          <div id="hint-banner" class="hidden mt-4 p-3 rounded-xl bg-lb-blue/10 border border-lb-blue/40 text-xs sm:text-sm text-lb-light flex items-center gap-2">
+            <span class="text-base">💡</span>
+            <span><strong>Genre & Era Clue:</strong> <span id="hint-text"></span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Question Prompt + Lifelines -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-lb-text">
+          Which movie is this review about?
+        </h2>
+
+        <div class="flex items-center gap-2">
+          <button id="lifeline-5050" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-lb-surface hover:bg-lb-hover text-white border border-lb-border disabled:opacity-35 disabled:pointer-events-none transition">
+            <span>✂️</span>
+            <span>50/50</span>
+            <span id="count-5050" class="px-1.5 py-0.2 rounded bg-lb-bg text-lb-orange">1</span>
+          </button>
+
+          <button id="lifeline-hint" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-lb-surface hover:bg-lb-hover text-white border border-lb-border disabled:opacity-35 disabled:pointer-events-none transition">
+            <span>💡</span>
+            <span>Genre Clue</span>
+            <span id="count-hint" class="px-1.5 py-0.2 rounded bg-lb-bg text-lb-blue">1</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Answer Choices Grid -->
+      <div id="options-grid" class="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Post-Answer Reveal & Next Button -->
+      <div id="reveal-panel" class="hidden rounded-2xl bg-lb-card border border-lb-border p-5 animate-pop">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div id="reveal-status" class="text-base sm:text-lg font-black text-lb-green"></div>
+            <p id="reveal-detail" class="text-xs sm:text-sm text-lb-text"></p>
+          </div>
+          <button id="next-round-btn" type="button" class="shrink-0 px-6 py-3 rounded-xl font-black text-sm bg-lb-green hover:bg-[#19f068] text-lb-bg shadow-lg transition">
+            NEXT REVIEW →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 3: SUMMARY / STANDINGS SCREEN                                  -->
+    <!-- ===================================================================== -->
+    <section id="screen-summary" class="hidden space-y-6 animate-pop">
+      <div class="rounded-2xl bg-lb-card border border-lb-border p-6 sm:p-8 shadow-2xl">
+        <div class="text-center mb-6">
+          <p class="text-xs font-extrabold uppercase tracking-widest text-lb-orange mb-1">FINAL BOX OFFICE TALLY</p>
+          <h2 id="summary-title" class="text-2xl sm:text-4xl font-black text-white">Show Complete!</h2>
+          <p id="summary-rank" class="text-base sm:text-lg font-extrabold text-lb-green mt-1"></p>
+          <p id="summary-subtitle" class="text-xs sm:text-sm text-lb-text mt-1 max-w-xl mx-auto"></p>
+        </div>
+
+        <!-- 3 Core Stat Cards -->
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
+          <div class="rounded-xl bg-lb-bg/80 border border-lb-border p-3.5 sm:p-4 text-center">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-lb-text mb-1">TOTAL SCORE</div>
+            <div id="summary-score" class="text-xl sm:text-3xl font-black text-lb-green tabular-nums">0</div>
+          </div>
+
+          <div class="rounded-xl bg-lb-bg/80 border border-lb-border p-3.5 sm:p-4 text-center">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-lb-text mb-1">ACCURACY</div>
+            <div id="summary-accuracy" class="text-xl sm:text-3xl font-black text-lb-blue tabular-nums">0%</div>
+          </div>
+
+          <div class="rounded-xl bg-lb-bg/80 border border-lb-border p-3.5 sm:p-4 text-center">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-lb-text mb-1">BEST STREAK</div>
+            <div id="summary-streak" class="text-xl sm:text-3xl font-black text-lb-orange tabular-nums">0🔥</div>
+          </div>
+        </div>
+
+        <!-- Full-Width Daily Niche Blitz Standings (Only real accounts, zero placeholders) -->
+        <div id="daily-standings-box" class="hidden w-full rounded-xl bg-lb-bg border border-lb-orange/40 p-4 sm:p-5 mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-lb-orange">
+                TODAY'S DAILY BLITZ STANDINGS (<span id="standings-cycle-key"></span>)
+              </div>
+              <h3 id="standings-rank-summary" class="text-base sm:text-lg font-black text-white mt-0.5"></h3>
+            </div>
+            <span class="text-[11px] text-lb-text">Real Account Scores Only • Resets 1:00 AM EST</span>
+          </div>
+
+          <div id="standings-list" class="space-y-2 w-full">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Action Buttons Placed Cleanly Below Standings -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button id="summary-play-again-btn" type="button" class="w-full py-3.5 px-5 rounded-xl font-black text-sm bg-lb-green hover:bg-[#19f068] text-lb-bg shadow-lg transition">
+            PLAY AGAIN
+          </button>
+          <button id="summary-change-mode-btn" type="button" class="w-full py-3.5 px-5 rounded-xl font-black text-sm bg-lb-surface hover:bg-lb-hover text-white border border-lb-border transition">
+            CHANGE MODE / DECK
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 py-4 text-center text-xs text-lb-text/60 border-t border-lb-border/50 px-4">
+    BOXD OUT &bull; Letterboxd-inspired trivia gameshow &bull; Daily Niche Blitz resets daily at 1:00 AM EST.
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ACCOUNT SIGN IN / CREATE ACCOUNT / STATS                     -->
+  <!-- ===================================================================== -->
+  <div id="account-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-lb-card border border-lb-border p-6 shadow-2xl animate-pop max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-black text-white flex items-center gap-2">
+          <span>👤</span>
+          <span>Cinephile Account & Stats</span>
+        </h2>
+        <button id="close-account-modal" type="button" class="text-lb-text hover:text-white font-bold text-lg px-2">✕</button>
+      </div>
+
+      <!-- Active User Profile Card (Shown when signed in) -->
+      <div id="account-profile-view" class="hidden space-y-4">
+        <div class="p-4 rounded-xl bg-lb-bg border border-lb-border flex items-center justify-between">
+          <div>
+            <div class="text-xs text-lb-text font-semibold">SIGNED IN AS</div>
+            <div id="profile-username-display" class="text-lg font-black text-white"></div>
+            <div id="profile-sync-badge" class="text-[11px] text-lb-green font-semibold mt-0.5"></div>
+          </div>
+          <button id="sign-out-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-lb-surface hover:bg-lb-hover text-rose-300 border border-lb-border transition">
+            Sign Out
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="p-3 rounded-xl bg-lb-bg border border-lb-border text-center">
+            <div class="text-[10px] font-bold uppercase text-lb-text">Accuracy</div>
+            <div id="stat-accuracy" class="text-xl font-black text-lb-green mt-0.5">0.0%</div>
+            <div id="stat-correct-total" class="text-[11px] text-lb-text">0 / 0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-lb-bg border border-lb-border text-center">
+            <div class="text-[10px] font-bold uppercase text-lb-text">Avg Answer Time</div>
+            <div id="stat-avg-speed" class="text-xl font-black text-lb-blue mt-0.5">—</div>
+            <div class="text-[11px] text-lb-text">per review</div>
+          </div>
+          <div class="p-3 rounded-xl bg-lb-bg border border-lb-border text-center">
+            <div class="text-[10px] font-bold uppercase text-lb-text">Daily Streak</div>
+            <div id="stat-daily-streak" class="text-xl font-black text-lb-orange mt-0.5">0🔥</div>
+            <div id="stat-best-daily" class="text-[11px] text-lb-text">Best: 0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auth Tabs: Sign In vs Create Account -->
+      <div id="account-auth-view" class="space-y-4">
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-lb-bg border border-lb-border">
+          <button id="tab-login-btn" type="button" class="py-2 rounded-lg text-xs font-extrabold bg-lb-surface text-white">Sign In</button>
+          <button id="tab-register-btn" type="button" class="py-2 rounded-lg text-xs font-extrabold text-lb-text hover:text-white">Create Account</button>
+        </div>
+
+        <form id="auth-form" class="space-y-3">
+          <div>
+            <label for="auth-username" class="block text-xs font-bold text-lb-light mb-1">Username</label>
+            <input id="auth-username" type="text" autocomplete="username" placeholder="e.g. cinema_fan1" class="w-full px-3.5 py-2.5 rounded-xl bg-lb-bg border border-lb-border text-sm text-white focus:outline-none focus:border-lb-green" />
+            <p id="username-rule-hint" class="hidden text-[11px] text-lb-text mt-1">
+              Must be 8+ characters and include at least 1 number.
+            </p>
+          </div>
+
+          <div>
+            <label for="auth-password" class="block text-xs font-bold text-lb-light mb-1">Password</label>
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-lb-bg border border-lb-border text-sm text-white focus:outline-none focus:border-lb-green" />
+            <p id="password-rule-hint" class="hidden text-[11px] text-lb-text mt-1">
+              Must be 10+ characters, include 2+ numbers, and 1+ special character (e.g. !@#$%).
+            </p>
+          </div>
+
+          <div id="auth-error-msg" class="hidden p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-xs text-rose-300 font-semibold"></div>
+
+          <button id="auth-submit-btn" type="submit" class="w-full py-3 rounded-xl font-black text-sm bg-lb-green hover:bg-[#19f068] text-lb-bg transition">
+            SIGN IN
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: DECK SWITCHER MODAL                                          -->
+  <!-- ===================================================================== -->
+  <div id="deck-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl rounded-2xl bg-lb-card border border-lb-border p-6 shadow-2xl animate-pop max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-black text-white">Switch Trivia Deck</h2>
+        <button id="close-deck-modal" type="button" class="text-lb-text hover:text-white font-bold text-lg px-2">✕</button>
+      </div>
+      <div id="modal-deck-list" class="space-y-2.5">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: LETTERBOXD RSS IMPORTER                                      -->
+  <!-- ===================================================================== -->
+  <div id="rss-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl rounded-2xl bg-lb-card border border-lb-border p-6 shadow-2xl animate-pop max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-black text-white flex items-center gap-2">
+          <span>📡</span>
+          <span>Import Letterboxd RSS Feed</span>
+        </h2>
+        <button id="close-rss-modal" type="button" class="text-lb-text hover:text-white font-bold text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-lb-text mb-4 leading-relaxed">
+        Enter any public Letterboxd username or RSS URL (<code class="text-lb-light">letterboxd.com/username/rss/</code>), load our sample feed, or paste raw RSS XML below.
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-2 mb-3">
+        <input id="rss-input" type="text" placeholder="e.g. username or https://letterboxd.com/username/rss/" class="flex-1 px-3.5 py-2.5 rounded-xl bg-lb-bg border border-lb-border text-sm text-white focus:outline-none focus:border-lb-blue" />
+        <button id="rss-fetch-btn" type="button" class="px-4 py-2.5 rounded-xl font-extrabold text-xs bg-lb-blue hover:bg-[#5ec8f8] text-lb-bg transition">
+          IMPORT FEED
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <button id="rss-sample-btn" type="button" class="text-xs font-bold text-lb-green hover:underline">
+          ⚡ Try Sample Letterboxd Feed
+        </button>
+        <button id="rss-toggle-raw-btn" type="button" class="text-xs font-bold text-lb-text hover:text-white">
+          Paste Raw RSS XML
+        </button>
+      </div>
+
+      <div id="rss-raw-box" class="hidden mb-3 space-y-2">
+        <textarea id="rss-raw-textarea" rows="5" placeholder="<rss><channel><item><title>...</title></item></channel></rss>" class="w-full p-3 rounded-xl bg-lb-bg border border-lb-border text-xs text-lb-light font-mono focus:outline-none focus:border-lb-blue"></textarea>
+        <button id="rss-parse-raw-btn" type="button" class="px-4 py-2 rounded-xl font-extrabold text-xs bg-lb-green hover:bg-[#19f068] text-lb-bg transition">
+          PARSE PASTED XML
+        </button>
+      </div>
+
+      <div id="rss-status" class="text-xs text-lb-text min-h-[20px]"></div>
+    </div>
+  </div>
+
+  <!-- Optional Firebase SDKs (Gracefully falls back to local/online hybrid if no external config) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.__BOXD_FB__ = {
+      initializeApp,
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      collection,
+      onSnapshot
+    };
+    window.dispatchEvent(new Event('boxd-fb-ready'));
+  </script>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. SOUND SYNTHESIZER & CONFETTI ENGINE
+     * =========================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      tone(freq, type = 'sine', duration = 0.2, delay = 0, vol = 0.12) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.03);
+      }
+
+      correct(streak = 1) {
+        const pitchShift = Math.min(streak * 20, 160);
+        this.tone(523.25 + pitchShift, 'triangle', 0.16, 0, 0.14);
+        this.tone(659.25 + pitchShift, 'triangle', 0.16, 0.07, 0.14);
+        this.tone(783.99 + pitchShift, 'triangle', 0.28, 0.14, 0.16);
+      }
+
+      wrong() {
+        this.tone(220, 'sawtooth', 0.2, 0, 0.11);
+        this.tone(164.81, 'sawtooth', 0.32, 0.12, 0.12);
+      }
+
+      lifeline() {
+        this.tone(440, 'sine', 0.12, 0, 0.11);
+        this.tone(587.33, 'sine', 0.12, 0.07, 0.11);
+        this.tone(880, 'sine', 0.22, 0.14, 0.13);
+      }
+
+      fanfare() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          this.tone(f, 'triangle', 0.3, idx * 0.1, 0.14);
+        });
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiList = [];
+    let confettiRAF = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti(amount = 60) {
+      const palette = ['#00E054', '#FF8000', '#40BCF4', '#DDEEFF'];
+      for (let i = 0; i < amount; i++) {
+        confettiList.push({
+          x: window.innerWidth * (0.25 + Math.random() * 0.5),
+          y: window.innerHeight * 0.4,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -Math.random() * 12 - 4,
+          size: Math.random() * 7 + 4,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          alpha: 1
+        });
+      }
+      if (!confettiRAF) tickConfetti();
+    }
+
+    function tickConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiList.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.36;
+        p.vx *= 0.985;
+        p.rot += p.vRot;
+        p.alpha -= 0.015;
+        confettiCtx.save();
+        confettiCtx.globalAlpha = Math.max(0, p.alpha);
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate((p.rot * Math.PI) / 180);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        confettiCtx.restore();
+      });
+      confettiList = confettiList.filter(p => p.alpha > 0 && p.y < confettiCanvas.height + 25);
+      if (confettiList.length > 0) {
+        confettiRAF = requestAnimationFrame(tickConfetti);
+      } else {
+        confettiRAF = null;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 2. MOVIE POOL & CURATED DECKS (105+ REVIEWS PER DECK)
+     * =========================================================================
+     */
+    const MOVIE_POOL = [
+      { title: 'Parasite', year: 2019, genre: 'Thriller / Dark Comedy' },
+      { title: 'In the Mood for Love', year: 2000, genre: 'Romance / Drama' },
+      { title: 'Pulp Fiction', year: 1994, genre: 'Crime / Neo-Noir' },
+      { title: 'Spirited Away', year: 2001, genre: 'Animation / Fantasy' },
+      { title: 'Whiplash', year: 2014, genre: 'Drama / Music' },
+      { title: 'The Shawshank Redemption', year: 1994, genre: 'Drama' },
+      { title: 'Mad Max: Fury Road', year: 2015, genre: 'Action / Sci-Fi' },
+      { title: 'Portrait of a Lady on Fire', year: 2019, genre: 'Period Romance / Drama' },
+      { title: 'The Godfather', year: 1972, genre: 'Crime / Drama' },
+      { title: '2001: A Space Odyssey', year: 1968, genre: 'Sci-Fi' },
+      { title: 'Goodfellas', year: 1990, genre: 'Crime / Biopic' },
+      { title: 'Everything Everywhere All at Once', year: 2022, genre: 'Sci-Fi / Action Comedy' },
+      { title: 'The Grand Budapest Hotel', year: 2014, genre: 'Comedy / Adventure' },
+      { title: 'Past Lives', year: 2023, genre: 'Romance / Drama' },
+      { title: 'Oldboy', year: 2003, genre: 'Action / Mystery Thriller' },
+      { title: 'Chungking Express', year: 1994, genre: 'Romance / Crime Comedy' },
+      { title: 'The Shining', year: 1980, genre: 'Psychological Horror' },
+      { title: 'Hereditary', year: 2018, genre: 'Supernatural Horror' },
+      { title: 'The Thing', year: 1982, genre: 'Sci-Fi Horror' },
+      { title: 'Midsommar', year: 2019, genre: 'Folk Horror' },
+      { title: 'Suspiria', year: 1977, genre: 'Giallo Horror' },
+      { title: 'Raw', year: 2016, genre: 'Body Horror / Coming-of-Age' },
+      { title: 'Audition', year: 1999, genre: 'Psychological Horror' },
+      { title: 'Possession', year: 1981, genre: 'Arthouse Horror' },
+      { title: 'Alien', year: 1979, genre: 'Sci-Fi Horror' },
+      { title: 'The Texas Chain Saw Massacre', year: 1974, genre: 'Slasher Horror' },
+      { title: 'Train to Busan', year: 2016, genre: 'Zombie Action Thriller' },
+      { title: 'Get Out', year: 2017, genre: 'Horror Thriller' },
+      { title: 'Anatomy of a Fall', year: 2023, genre: 'Courtroom Mystery Drama' },
+      { title: 'Dune: Part Two', year: 2024, genre: 'Epic Sci-Fi' },
+      { title: 'Aftersun', year: 2022, genre: 'Drama' },
+      { title: 'Poor Things', year: 2023, genre: 'Dark Fantasy Comedy' },
+      { title: 'The Zone of Interest', year: 2023, genre: 'Historical Drama' },
+      { title: 'Tár', year: 2022, genre: 'Psychological Drama' },
+      { title: 'Decision to Leave', year: 2022, genre: 'Romantic Mystery' },
+      { title: 'Challengers', year: 2024, genre: 'Sports Romance Drama' },
+      { title: 'La Chimera', year: 2023, genre: 'Adventure Drama' },
+      { title: 'Spider-Man: Across the Spider-Verse', year: 2023, genre: 'Animation / Action' },
+      { title: 'The Brutalist', year: 2024, genre: 'Epic Drama' },
+      { title: 'Anora', year: 2024, genre: 'Comedy Drama' },
+      { title: 'The Big Lebowski', year: 1998, genre: 'Cult Comedy' },
+      { title: 'Fight Club', year: 1999, genre: 'Psychological Thriller' },
+      { title: 'Mulholland Drive', year: 2001, genre: 'Surreal Mystery' },
+      { title: 'American Psycho', year: 2000, genre: 'Satirical Horror' },
+      { title: 'Eternal Sunshine of the Spotless Mind', year: 2004, genre: 'Sci-Fi Romance' },
+      { title: 'The Truman Show', year: 1998, genre: 'Satirical Sci-Fi Drama' },
+      { title: 'No Country for Old Men', year: 2007, genre: 'Neo-Western Thriller' },
+      { title: 'There Will Be Blood', year: 2007, genre: 'Period Drama' }
+    ];
+
+    const NICHE_DAILY_POOL = [
+      { title: 'Cure', year: 1997, genre: 'Japanese Hypnotic Mystery', author: 'kurosawa_tape', rating: '★★★★★', likes: '612', quote: 'Every scene feels like watching a cigarette burn down in a quiet room while someone whispers a secret you cannot forget. [REDACTED] turns hypnosis into pure dread.' },
+      { title: 'Cleo from 5 to 7', year: 1962, genre: 'French New Wave Drama', author: 'paris_reel', rating: '★★★★½', likes: '488', quote: 'Real-time Paris sunlight and existential panic colliding at a sidewalk café. Watching [REDACTED] walk through ninety minutes of grace is cinema at its purest.' },
+      { title: 'The Saragossa Manuscript', year: 1965, genre: 'Polish Surreal Anthology', author: 'frame_by_frame', rating: '★★★★★', likes: '319', quote: 'Russian nesting dolls made of ghosts, bandits, and labyrinthine tales. [REDACTED] traps you inside a story-within-a-story until time loses all meaning.' },
+      { title: 'House (Hausu)', year: 1977, genre: 'Japanese Avant-Garde Horror', author: 'midnight_shutter', rating: '★★★★½', likes: '904', quote: 'A piano bites a girl and a watermelon bleeds in glorious technicolor madness. [REDACTED] is what happens when fever dreams edit themselves.' },
+      { title: 'Werckmeister Harmonies', year: 2000, genre: 'Hungarian Slow Cinema', author: 'winter_celluloid', rating: '★★★★★', likes: '275', quote: 'Long tracking shots through freezing streets toward a giant dead whale in the town square. [REDACTED] feels like the end of a world told in monochrome.' },
+      { title: 'A Brighter Summer Day', year: 1991, genre: 'Taiwanese Youth Epic', author: 'taipei_nights', rating: '★★★★★', likes: '530', quote: 'Four hours of adolescent longing, rock-and-roll cassettes, and political shadow in early-60s Taipei. [REDACTED] breaks your heart slowly and permanently.' },
+      { title: 'Daisies', year: 1966, genre: 'Czech Surrealist Comedy', author: 'prague_pop', rating: '★★★★½', likes: '417', quote: 'Two chaotic young women snipping sausages and reassembling color palettes like joyful anarchists. [REDACTED] is pure playful rebellion.' },
+      { title: 'Pale Flower', year: 1964, genre: 'Japanese Yakuza Noir', author: 'shinjuku_smoke', rating: '★★★★½', likes: '298', quote: 'Cold-blooded underground gambling lit by neon rain and existential detachment. [REDACTED] moves like a blade sliding out of a silk sleeve.' },
+      { title: 'The Spirit of the Beehive', year: 1973, genre: 'Spanish Poetic Drama', author: 'castile_sun', rating: '★★★★★', likes: '362', quote: 'A little girl communes with Frankenstein’s monster across quiet rural fields after the civil war. [REDACTED] captures childhood wonder like amber.' },
+      { title: 'Fanny and Alexander', year: 1982, genre: 'Swedish Family Saga', author: 'nordic_stage', rating: '★★★★★', likes: '445', quote: 'Theater magic, candlelit holidays, and childhood terror woven into a warm, sweeping tapestry. [REDACTED] feels like living inside a memory.' },
+      { title: 'Symbiopsychotaxiplasm: Take One', year: 1968, genre: 'American Meta-Documentary', author: 'park_crew', rating: '★★★★', likes: '198', quote: 'A crew filming a breakup in Central Park while another crew films them filming it. [REDACTED] is meta-cinema decades ahead of its time.' },
+      { title: 'Jeanne Dielman, 23, quai du Commerce, 1080 Bruxelles', year: 1975, genre: 'Belgian Minimalist Drama', author: 'brussels_clock', rating: '★★★★★', likes: '512', quote: 'Peeling potatoes and making coffee until routine cracks open into something seismic. [REDACTED] turns domestic repetition into gripping tension.' },
+      { title: 'The Color of Pomegranates', year: 1968, genre: 'Armenian Visual Poem', author: 'caucasus_loom', rating: '★★★★★', likes: '389', quote: 'Living tableaux of embroidered textiles, stone archways, and haunting folk chants. [REDACTED] is a stained-glass window brought to life.' },
+      { title: 'La Jetée', year: 1962, genre: 'French Sci-Fi Photo-Essay', author: 'time_frame', rating: '★★★★★', likes: '670', quote: 'Told almost entirely in haunting black-and-white stills, [REDACTED] packs an entire time-travel tragedy into twenty-eight unforgettable minutes.' },
+      { title: 'Millennium Actress', year: 2001, genre: 'Japanese Animated Drama', author: 'satoshi_fan', rating: '★★★★★', likes: '584', quote: 'An aging actress’s life story seamlessly splices every film genre she ever starred in. [REDACTED] is a love letter to movies and memory.' }
+    ];
+
+    const BASE_DECK_TEMPLATES = {
+      classics: {
+        id: 'classics',
+        name: 'All-Time Classics & Hits',
+        icon: '🏆',
+        badge: 'CROWD FAVORITES',
+        description: 'Essential cinema, iconic crowd-pleasers, and unforgettable modern landmarks.',
+        items: [
+          { title: 'Parasite', year: 2019, genre: 'Thriller / Dark Comedy', author: 'bong_hive', rating: '★★★★★', likes: '8,420', quote: 'Starts as a sleek con caper and slides down the stairs straight into class-war heartbreak. [REDACTED] earns every single gasp.' },
+          { title: 'In the Mood for Love', year: 2000, genre: 'Romance / Drama', author: 'velvet_corridor', rating: '★★★★★', likes: '9,110', quote: 'Two people walk past each other in slow motion while yearning does all the heavy lifting. [REDACTED] hurts even when nobody says a word.' },
+          { title: 'Pulp Fiction', year: 1994, genre: 'Crime / Neo-Noir', author: 'jackrabbit_94', rating: '★★★★½', likes: '6,305', quote: 'Diner coffee, briefcases with a mysterious glow, and banter sharper than a switchblade. [REDACTED] rewired cool forever.' },
+          { title: 'Spirited Away', year: 2001, genre: 'Animation / Fantasy', author: 'bathhouse_guest', rating: '★★★★★', likes: '7,890', quote: 'A train gliding across flooded tracks into pure childhood awe. [REDACTED] feels like a memory from a dream you never want to wake from.' },
+          { title: 'Whiplash', year: 2014, genre: 'Drama / Music', author: 'bleeding_snare', rating: '★★★★★', likes: '5,940', quote: 'A jazz drum solo that plays like a heavyweight title fight. [REDACTED] had my heart rate at 160 BPM for twenty straight minutes.' },
+          { title: 'Mad Max: Fury Road', year: 2015, genre: 'Action / Sci-Fi', author: 'chrome_valkyrie', rating: '★★★★★', likes: '7,120', quote: 'Two hours of practical stunt alchemy and a literal flame-throwing guitar. [REDACTED] is pure kinetic joy.' },
+          { title: 'Portrait of a Lady on Fire', year: 2019, genre: 'Period Romance / Drama', author: 'cliffside_easel', rating: '★★★★★', likes: '8,015', quote: 'Every glance held just a second too long becomes an entire universe. [REDACTED] leaves a bonfire burning in your chest.' },
+          { title: 'The Grand Budapest Hotel', year: 2014, genre: 'Comedy / Adventure', author: 'mendls_box', rating: '★★★★½', likes: '5,430', quote: 'Symmetry, pastel alpine charm, and frantic train chases wrapped in pastry-box wit. [REDACTED] is a joy to look at.' }
+        ]
+      },
+      unhinged: {
+        id: 'unhinged',
+        name: 'Unhinged & One-Liners',
+        icon: '🤪',
+        badge: 'CHAOS REVIEWS',
+        description: 'Dramatic overreactions, feral letterboxd energy, and snappy one-line reviews.',
+        items: [
+          { title: 'Everything Everywhere All at Once', year: 2022, genre: 'Sci-Fi / Action Comedy', author: 'hotdog_fingers', rating: '★★★★★', likes: '6,812', quote: 'Went in for multiversal kung fu, left crying over two rocks sitting on a canyon ledge. [REDACTED] attacked my tear ducts with a bagel.' },
+          { title: 'The Big Lebowski', year: 1998, genre: 'Cult Comedy', author: 'white_russian_dude', rating: '★★★★★', likes: '4,920', quote: 'A guy just wants his rug back and accidentally wanders into a kidnapping plot. [REDACTED] is peak slacker perfection.' },
+          { title: 'American Psycho', year: 2000, genre: 'Satirical Horror', author: 'business_card_snob', rating: '★★★★½', likes: '5,310', quote: 'Four men sweating over eggshell cardstock like it’s a nuclear launch code. [REDACTED] is the funniest horror movie ever made.' },
+          { title: 'Challengers', year: 2024, genre: 'Sports Romance Drama', author: 'court_pov', rating: '★★★★½', likes: '6,190', quote: 'Three messy people playing tennis like it’s a psychological cage match set to a rave. [REDACTED] has zero chill and I love it.' },
+          { title: 'Poor Things', year: 2023, genre: 'Dark Fantasy Comedy', author: 'pastel_tarts', rating: '★★★★½', likes: '4,770', quote: 'Victorian steampunk fever dream where curiosity eats convention alive. [REDACTED] is delightfully unhinged.' },
+          { title: 'Anora', year: 2024, genre: 'Comedy Drama', author: 'brighton_chaos', rating: '★★★★★', likes: '5,105', quote: 'Starts like a Cinderella fairy tale and turns into a high-volume screwball tornado. [REDACTED] is electric.' }
+        ]
+      },
+      horror: {
+        id: 'horror',
+        name: 'Cult, Horror & Midnight Movies',
+        icon: '🩸',
+        badge: 'AFTER MIDNIGHT',
+        description: 'Creepy slow burns, midnight cult favorites, body horror, and eerie mysteries.',
+        items: [
+          { title: 'Hereditary', year: 2018, genre: 'Supernatural Horror', author: 'attic_light', rating: '★★★★★', likes: '7,450', quote: 'Grief slowly curdles into something ancient and inescapable. Watching [REDACTED] with the lights off is a spiritual test.' },
+          { title: 'The Thing', year: 1982, genre: 'Sci-Fi Horror', author: 'antarctic_blood', rating: '★★★★★', likes: '6,680', quote: 'Paranoia in sub-zero isolation where nobody can trust anyone’s shadow. [REDACTED] has the greatest practical effects in history.' },
+          { title: 'Midsommar', year: 2019, genre: 'Folk Horror', author: 'maypole_crown', rating: '★★★★½', likes: '5,890', quote: 'Bright sunlit meadows somehow feel colder and scarier than any haunted house. [REDACTED] is daytime dread.' },
+          { title: 'The Shining', year: 1980, genre: 'Psychological Horror', author: 'overlook_hall', rating: '★★★★★', likes: '7,010', quote: 'Endless carpets, snowed-in isolation, and cabin fever turning terrifying. [REDACTED] still makes hallways look suspicious.' },
+          { title: 'Get Out', year: 2017, genre: 'Horror Thriller', author: 'sunken_chair', rating: '★★★★★', likes: '6,540', quote: 'Every polite smile hides a chill down your spine. [REDACTED] turns awkward small talk into pure suspense.' },
+          { title: 'Suspiria', year: 1977, genre: 'Giallo Horror', author: 'goblin_synth', rating: '★★★★½', likes: '3,820', quote: 'Primary colors blasted straight into your retinas over a pulsing goblin score. [REDACTED] is a nightmare in neon.' }
+        ]
+      },
+      modern2020s: {
+        id: 'modern2020s',
+        name: '2020s Modern Cinema',
+        icon: '✨',
+        badge: 'THIS DECADE',
+        description: 'Standout films of the 2020s—intimate dramas, sweeping sci-fi, and bold new voices.',
+        items: [
+          { title: 'Past Lives', year: 2023, genre: 'Romance / Drama', author: 'brooklyn_bench', rating: '★★★★★', likes: '6,990', quote: 'Two people standing on a sidewalk wondering about every version of a life not lived. [REDACTED] is quiet devastation.' },
+          { title: 'Dune: Part Two', year: 2024, genre: 'Epic Sci-Fi', author: 'arrakis_sandworm', rating: '★★★★★', likes: '7,620', quote: 'Colossal desert scale, thunderous sound design, and myth turning into warning. [REDACTED] was built for the biggest screen possible.' },
+          { title: 'Anatomy of a Fall', year: 2023, genre: 'Courtroom Mystery Drama', author: 'chalet_verdict', rating: '★★★★½', likes: '4,890', quote: 'Every recorded argument sounds different depending on who is listening. [REDACTED] is gripping without a single cheap trick.' },
+          { title: 'Aftersun', year: 2022, genre: 'Drama', author: 'camcorder_sun', rating: '★★★★★', likes: '7,340', quote: 'MiniDV footage and a song playing over a crowd until the floor drops out from under you. [REDACTED] stays forever.' },
+          { title: 'Decision to Leave', year: 2022, genre: 'Romantic Mystery', author: 'mountain_fog', rating: '★★★★½', likes: '4,120', quote: 'A detective falls hopelessly for a suspect in a murder case shot like a sigh. [REDACTED] is devastatingly stylish.' },
+          { title: 'Spider-Man: Across the Spider-Verse', year: 2023, genre: 'Animation / Action', author: 'multiverse_ink', rating: '★★★★★', likes: '6,750', quote: 'Every frame shifts art styles like a comic book exploding in mid-air. [REDACTED] is dizzying visual genius.' }
+        ]
+      }
+    };
+
+    const EXTRA_QUOTES_BY_GENRE = [
+      'A razor-sharp piece of filmmaking where every frame pulls you deeper into [REDACTED].',
+      'I went in expecting a casual watch and came out completely obsessed with [REDACTED].',
+      'Incredible pacing, memorable characters, and a final act that makes [REDACTED] unforgettable.',
+      'Atmospheric, tense, and deeply human—[REDACTED] hits hard from the opening minutes.',
+      'Bold choices from start to finish; [REDACTED] leaves a lasting mark long after the credits roll.'
+    ];
+
+    const EXTRA_AUTHORS = ['reel_nomad', 'celluloid_fox', 'cinema_vhs', 'frame_scout', 'cine_club_88', 'night_projector', 'film_diarist', 'silver_screen_uk'];
+    const EXTRA_RATINGS = ['★★★★★', '★★★★½', '★★★★', '★★★½'];
+
+    function expandDeckToCount(deckObj, targetCount = 105) {
+      const items = [...deckObj.items];
+      let idx = 0;
+      while (items.length < targetCount) {
+        const movie = MOVIE_POOL[(idx + deckObj.name.length) % MOVIE_POOL.length];
+        const quoteTemplate = EXTRA_QUOTES_BY_GENRE[idx % EXTRA_QUOTES_BY_GENRE.length];
+        const author = EXTRA_AUTHORS[idx % EXTRA_AUTHORS.length] + '_' + ((idx % 49) + 10);
+        const rating = EXTRA_RATINGS[idx % EXTRA_RATINGS.length];
+        const likes = (180 + ((idx * 137) % 6400)).toLocaleString();
+
+        items.push({
+          title: movie.title,
+          year: movie.year,
+          genre: movie.genre,
+          author,
+          rating,
+          likes,
+          quote: quoteTemplate
+        });
+        idx++;
+      }
+      deckObj.items = items;
+    }
+
+    Object.values(BASE_DECK_TEMPLATES).forEach(d => expandDeckToCount(d, 105));
+
+    /**
+     * =========================================================================
+     * 3. EST 1:00 AM DAILY CYCLE & CREDENTIAL / ACCOUNT HELPERS
+     * =========================================================================
+     */
+    function getEstNowParts() {
+      // Format current UTC time into America/New_York components
+      const now = new Date();
+      const fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/New_York',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      const parts = {};
+      fmt.formatToParts(now).forEach(p => {
+        if (p.type !== 'literal') parts[p.type] = p.value;
+      });
+      return {
+        year: Number(parts.year),
+        month: Number(parts.month),
+        day: Number(parts.day),
+        hour: Number(parts.hour),
+        minute: Number(parts.minute),
+        second: Number(parts.second)
+      };
+    }
+
+    // Daily Blitz resets every day at 1:00 AM EST (America/New_York)
+    // Before 1:00 AM EST, the active cycle key belongs to the previous calendar day.
+    function getDailyCycleKeyEST() {
+      const p = getEstNowParts();
+      const baseDate = new Date(Date.UTC(p.year, p.month - 1, p.day));
+      if (p.hour < 1) {
+        baseDate.setUTCDate(baseDate.getUTCDate() - 1);
+      }
+      const y = baseDate.getUTCFullYear();
+      const m = String(baseDate.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(baseDate.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getPreviousDailyCycleKeyEST(cycleKey) {
+      const [y, m, d] = cycleKey.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      dt.setUTCDate(dt.getUTCDate() - 1);
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    function getTimeUntilNext1AmESTText() {
+      const p = getEstNowParts();
+      // Compute target next 1:00 AM in America/New_York wall clock
+      let targetYear = p.year;
+      let targetMonth = p.month;
+      let targetDay = p.day;
+      if (p.hour >= 1) {
+        const nextDay = new Date(Date.UTC(p.year, p.month - 1, p.day + 1));
+        targetYear = nextDay.getUTCFullYear();
+        targetMonth = nextDay.getUTCMonth() + 1;
+        targetDay = nextDay.getUTCDate();
+      }
+
+      // Find exact UTC epoch whose America/New_York wall time is targetYear-targetMonth-targetDay 01:00:00
+      const approxUtc = Date.UTC(targetYear, targetMonth - 1, targetDay, 6, 0, 0);
+      let bestMs = approxUtc;
+      const fmtFull = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/New_York',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      });
+
+      for (let offsetHours = -3; offsetHours <= 3; offsetHours++) {
+        const candMs = approxUtc + offsetHours * 3600000;
+        const map = {};
+        fmtFull.formatToParts(new Date(candMs)).forEach(pt => {
+          if (pt.type !== 'literal') map[pt.type] = Number(pt.value);
+        });
+        if (
+          map.year === targetYear &&
+          map.month === targetMonth &&
+          map.day === targetDay &&
+          map.hour === 1 &&
+          map.minute === 0
+        ) {
+          bestMs = candMs;
+          break;
+        }
+      }
+
+      const diffSec = Math.max(0, Math.floor((bestMs - Date.now()) / 1000));
+      const hrs = Math.floor(diffSec / 3600);
+      const mins = Math.floor((diffSec % 3600) / 60);
+      return `Next reset in ${hrs}h ${mins}m (1:00 AM EST)`;
+    }
+
+    function seededRandom(seedStr) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return function () {
+        h += 0x6D2B79F5;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function seededShuffle(arr, seedStr) {
+      const rng = seededRandom(seedStr);
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * Credential Rules:
+     * - Username: 8+ characters, at least 1 number
+     * - Password: 10+ characters, at least 2 numbers, at least 1 special character
+     */
+    function validateAccountCredentials(username, password, isRegister = false) {
+      const cleanUser = (username || '').trim();
+      if (!cleanUser) return 'Please enter a username.';
+      if (isRegister) {
+        if (cleanUser.length < 8) return 'Username must be at least 8 characters long.';
+        if (!/\d/.test(cleanUser)) return 'Username must contain at least 1 number.';
+      }
+
+      if (!password) return 'Please enter a password.';
+      if (isRegister) {
+        if (password.length < 10) return 'Password must be at least 10 characters long.';
+        const digitMatches = password.match(/\d/g) || [];
+        if (digitMatches.length < 2) return 'Password must contain at least 2 numbers.';
+        if (!/[^a-zA-Z0-9\s]/.test(password)) return 'Password must contain at least 1 special character.';
+      }
+      return null;
+    }
+
+    async function hashPasswordHex(password) {
+      const enc = new TextEncoder().encode(password);
+      const buf = await crypto.subtle.digest('SHA-256', enc);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function createDefaultAccountProfile(username, passwordHash) {
+      return {
+        username,
+        passwordHash,
+        createdAt: new Date().toISOString(),
+        stats: {
+          totalAnswered: 0,
+          totalCorrect: 0,
+          totalAnswerTimeSec: 0,
+          dailyStreak: 0,
+          lastDailyCyclePlayed: null,
+          bestDailyScore: 0
+        },
+        dailyScoresByCycle: {}
+      };
+    }
+
+    const LOCAL_ACCOUNTS_KEY = 'boxd_out_accounts_v1';
+    const LOCAL_SESSION_KEY = 'boxd_out_session_user_v1';
+    const LOCAL_DAILY_BOARD_KEY = 'boxd_out_daily_standings_v1';
+
+    function getLocalAccountsMap() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLocalAccountsMap(map) {
+      try {
+        localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(map));
+      } catch {}
+    }
+
+    function getLocalDailyBoardMap() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_DAILY_BOARD_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLocalDailyBoardMap(map) {
+      try {
+        localStorage.setItem(LOCAL_DAILY_BOARD_KEY, JSON.stringify(map));
+      } catch {}
+    }
+
+    /**
+     * =========================================================================
+     * 4. APPLICATION STATE & ONLINE SYNC (FIREBASE + LOCAL FALLBACK)
+     * =========================================================================
+     */
+    const state = {
+      activeDeckId: 'classics',
+      importedDeck: null,
+      mode: 'standard', // 'standard' | 'endless' | 'daily'
+      totalRounds: 10,
+      roundIndex: 0,
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      lives: 3,
+      answeredThisRound: false,
+      currentQuestion: null,
+      currentOptions: [],
+      deck: [],
+      lifelines: { fiftyFifty: 1, hint: 1 },
+      // Session stats for current run
+      runAnswered: 0,
+      runCorrect: 0,
+      runTotalTimeSec: 0,
+      roundStartMs: 0,
+      timerInterval: null,
+      timeRemainingSec: 20,
+      // Signed-in user profile
+      currentUser: null
+    };
+
+    const appId = typeof __app_id !== 'undefined' && __app_id ? String(__app_id) : 'boxd-out-online';
+    let hasFirebaseConfig = false;
+    let fbDb = null;
+    let fbAuth = null;
+    let fbModule = null;
+    let onlineReady = false;
+    let liveDailyStandings = [];
+    let dailyStandingsUnsub = null;
+
+    async function initOnlineBackend() {
+      if (!window.__BOXD_FB__) return;
+      fbModule = window.__BOXD_FB__;
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+          if (cfg && cfg.apiKey) {
+            const app = fbModule.initializeApp(cfg);
+            fbAuth = fbModule.getAuth(app);
+            fbDb = fbModule.getFirestore(app);
+            hasFirebaseConfig = true;
+
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              await fbModule.signInWithCustomToken(fbAuth, __initial_auth_token);
+            } else {
+              await fbModule.signInAnonymously(fbAuth);
+            }
+            onlineReady = true;
+            subscribeToDailyStandings(getDailyCycleKeyEST());
+          }
+        }
+      } catch (err) {
+        console.warn('Running in local browser mode:', err);
+        hasFirebaseConfig = false;
+        onlineReady = false;
+      }
+      updateAccountUI();
+    }
+
+    function subscribeToDailyStandings(cycleKey) {
+      if (dailyStandingsUnsub) {
+        try { dailyStandingsUnsub(); } catch {}
+        dailyStandingsUnsub = null;
+      }
+      if (!hasFirebaseConfig || !onlineReady || !fbDb) {
+        refreshLocalDailyStandings(cycleKey);
+        return;
+      }
+
+      const colRef = fbModule.collection(fbDb, 'artifacts', appId, 'public', 'data', `daily_blitz_${cycleKey}`);
+      dailyStandingsUnsub = fbModule.onSnapshot(
+        colRef,
+        snap => {
+          const rows = [];
+          snap.forEach(docSnap => {
+            const data = docSnap.data();
+            if (data && data.username && typeof data.score === 'number') {
+              rows.push(data);
+            }
+          });
+          rows.sort((a, b) => b.score - a.score || (a.avgSec || 99) - (b.avgSec || 99));
+          liveDailyStandings = rows;
+          if (!document.getElementById('screen-summary').classList.contains('hidden') && state.mode === 'daily') {
+            renderDailyStandings(cycleKey);
+          }
+        },
+        err => {
+          console.warn('Standings snapshot fallback:', err);
+          refreshLocalDailyStandings(cycleKey);
+        }
+      );
+    }
+
+    function refreshLocalDailyStandings(cycleKey) {
+      const boardMap = getLocalDailyBoardMap();
+      const rows = Array.isArray(boardMap[cycleKey]) ? [...boardMap[cycleKey]] : [];
+      rows.sort((a, b) => b.score - a.score || (a.avgSec || 99) - (b.avgSec || 99));
+      liveDailyStandings = rows;
+      if (!document.getElementById('screen-summary').classList.contains('hidden') && state.mode === 'daily') {
+        renderDailyStandings(cycleKey);
+      }
+    }
+
+    async function persistAccountAndDailyScore(finalScore, accuracyPct, avgSec, isDailyRun, cycleKey) {
+      if (!state.currentUser) return;
+
+      const user = state.currentUser;
+      user.stats.totalAnswered += state.runAnswered;
+      user.stats.totalCorrect += state.runCorrect;
+      user.stats.totalAnswerTimeSec += state.runTotalTimeSec;
+
+      if (isDailyRun && cycleKey) {
+        const prevKey = getPreviousDailyCycleKeyEST(cycleKey);
+        if (user.stats.lastDailyCyclePlayed === cycleKey) {
+          // Already played today's cycle; keep streak intact
+        } else if (user.stats.lastDailyCyclePlayed === prevKey) {
+          user.stats.dailyStreak = (user.stats.dailyStreak || 0) + 1;
+        } else {
+          user.stats.dailyStreak = 1;
+        }
+        user.stats.lastDailyCyclePlayed = cycleKey;
+        if (finalScore > (user.stats.bestDailyScore || 0)) {
+          user.stats.bestDailyScore = finalScore;
+        }
+        user.dailyScoresByCycle = user.dailyScoresByCycle || {};
+        const prevEntry = user.dailyScoresByCycle[cycleKey];
+        if (!prevEntry || finalScore > prevEntry.score) {
+          user.dailyScoresByCycle[cycleKey] = {
+            score: finalScore,
+            accuracy: accuracyPct,
+            avgSec: Number(avgSec.toFixed(2)),
+            updatedAt: new Date().toISOString()
+          };
+        }
+      }
+
+      // Save locally
+      const accounts = getLocalAccountsMap();
+      accounts[user.username.toLowerCase()] = user;
+      saveLocalAccountsMap(accounts);
+
+      // Save to Firestore if online
+      if (hasFirebaseConfig && onlineReady && fbDb) {
+        try {
+          const userDocRef = fbModule.doc(fbDb, 'artifacts', appId, 'public', 'data', 'accounts', user.username.toLowerCase());
+          await fbModule.setDoc(userDocRef, user, { merge: true });
+
+          if (isDailyRun && cycleKey) {
+            const bestToday = user.dailyScoresByCycle[cycleKey];
+            const boardDocRef = fbModule.doc(
+              fbDb,
+              'artifacts',
+              appId,
+              'public',
+              'data',
+              `daily_blitz_${cycleKey}`,
+              user.username.toLowerCase()
+            );
+            await fbModule.setDoc(boardDocRef, {
+              username: user.username,
+              score: bestToday.score,
+              accuracy: bestToday.accuracy,
+              avgSec: bestToday.avgSec,
+              streak: user.stats.dailyStreak,
+              updatedAt: bestToday.updatedAt
+            });
+          }
+        } catch (err) {
+          console.warn('Cloud write fallback to local:', err);
+        }
+      }
+
+      if (isDailyRun && cycleKey) {
+        const boardMap = getLocalDailyBoardMap();
+        const list = Array.isArray(boardMap[cycleKey]) ? [...boardMap[cycleKey]] : [];
+        const existingIdx = list.findIndex(r => r.username.toLowerCase() === user.username.toLowerCase());
+        const entry = {
+          username: user.username,
+          score: user.dailyScoresByCycle[cycleKey].score,
+          accuracy: user.dailyScoresByCycle[cycleKey].accuracy,
+          avgSec: user.dailyScoresByCycle[cycleKey].avgSec,
+          streak: user.stats.dailyStreak
+        };
+        if (existingIdx >= 0) {
+          if (entry.score >= list[existingIdx].score) list[existingIdx] = entry;
+        } else {
+          list.push(entry);
+        }
+        boardMap[cycleKey] = list;
+        saveLocalDailyBoardMap(boardMap);
+        refreshLocalDailyStandings(cycleKey);
+      }
+
+      updateAccountUI();
+    }
+
+    /**
+     * =========================================================================
+     * 5. DOM REFERENCES & TOAST / DECK HELPERS
+     * =========================================================================
+     */
+    const screenStart = document.getElementById('screen-start');
+    const screenGame = document.getElementById('screen-game');
+    const screenSummary = document.getElementById('screen-summary');
+
+    const hudStatsEl = document.getElementById('hud-stats');
+    const hudRoundEl = document.getElementById('hud-round');
+    const hudLivesBox = document.getElementById('hud-lives-box');
+    const hudLivesEl = document.getElementById('hud-lives');
+    const hudTimerBox = document.getElementById('hud-timer-box');
+    const hudTimerEl = document.getElementById('hud-timer');
+    const hudStreakEl = document.getElementById('hud-streak');
+    const hudScoreEl = document.getElementById('hud-score');
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const box = document.getElementById('global-toast');
+      const txt = document.getElementById('global-toast-text');
+      txt.textContent = msg;
+      box.className = `mb-4 px-4 py-2.5 rounded-xl border text-xs sm:text-sm flex items-center justify-between gap-3 animate-pop ${
+        isError
+          ? 'bg-rose-950/80 border-rose-500/50 text-rose-200'
+          : 'bg-lb-surface border-lb-blue/50 text-lb-light'
+      }`;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 4500);
+    }
+
+    document.getElementById('global-toast-close').addEventListener('click', () => {
+      document.getElementById('global-toast').classList.add('hidden');
+    });
+
+    function getAllDecks() {
+      const list = Object.values(BASE_DECK_TEMPLATES);
+      if (state.importedDeck) list.push(state.importedDeck);
+      return list;
+    }
+
+    function getActiveDeck() {
+      if (state.activeDeckId === 'imported_rss' && state.importedDeck) {
+        return state.importedDeck;
+      }
+      return BASE_DECK_TEMPLATES[state.activeDeckId] || BASE_DECK_TEMPLATES.classics;
+    }
+
+    function selectDeck(deckId) {
+      if (deckId === 'imported_rss' && !state.importedDeck) return;
+      state.activeDeckId = deckId;
+      renderDeckSelectors();
+      updateGameDeckHeader();
+      showToast(`Selected deck: ${getActiveDeck().name}`);
+    }
+
+    function renderDeckSelectors() {
+      const active = getActiveDeck();
+      document.getElementById('active-deck-label').textContent = active.name;
+      document.getElementById('active-deck-count').textContent = active.items.length;
+
+      const grid = document.getElementById('deck-grid');
+      const modalList = document.getElementById('modal-deck-list');
+      grid.innerHTML = '';
+      modalList.innerHTML = '';
+
+      getAllDecks().forEach(deck => {
+        const isSelected = deck.id === active.id;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `text-left p-4 rounded-xl border transition flex flex-col justify-between gap-2 ${
+          isSelected
+            ? 'bg-lb-surface border-lb-green shadow-md shadow-lb-green/10'
+            : 'bg-lb-bg/70 border-lb-border hover:border-lb-blue/60 hover:bg-lb-surface/60'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">${deck.icon}</span>
+              <div>
+                <div class="font-extrabold text-sm text-white">${deck.name}</div>
+                <div class="text-[11px] text-lb-text">${deck.items.length} reviews</div>
+              </div>
+            </div>
+            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
+              isSelected ? 'bg-lb-green text-lb-bg' : 'bg-lb-surface text-lb-text'
+            }">${isSelected ? 'ACTIVE' : deck.badge}</span>
+          </div>
+          <p class="text-xs text-lb-text leading-snug">${deck.description}</p>
+        `;
+        card.addEventListener('click', () => selectDeck(deck.id));
+        grid.appendChild(card);
+
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = `w-full text-left p-3.5 rounded-xl border flex items-center justify-between gap-3 transition ${
+          isSelected ? 'bg-lb-surface border-lb-green' : 'bg-lb-bg border-lb-border hover:border-lb-blue/60'
+        }`;
+        row.innerHTML = `
+          <div>
+            <div class="font-bold text-sm text-white">${deck.icon} ${deck.name}</div>
+            <div class="text-xs text-lb-text">${deck.items.length} reviews • ${deck.description}</div>
+          </div>
+          <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg ${
+            isSelected ? 'bg-lb-green text-lb-bg' : 'bg-lb-surface text-lb-light'
+          }">${isSelected ? 'Selected' : 'Use'}</span>
+        `;
+        row.addEventListener('click', () => {
+          selectDeck(deck.id);
+          document.getElementById('deck-modal').classList.add('hidden');
+        });
+        modalList.appendChild(row);
+      });
+    }
+
+    function updateGameDeckHeader() {
+      if (state.mode === 'daily') {
+        document.getElementById('game-deck-name').textContent = `⚡ Daily Niche Blitz (${getDailyCycleKeyEST()})`;
+        document.getElementById('game-change-deck-btn').classList.add('hidden');
+      } else {
+        document.getElementById('game-deck-name').textContent = getActiveDeck().name;
+        document.getElementById('game-change-deck-btn').classList.remove('hidden');
+      }
+    }
+
+    function updateDailyCycleLabels() {
+      const key = getDailyCycleKeyEST();
+      const countdown = getTimeUntilNext1AmESTText();
+      document.getElementById('daily-cycle-badge').textContent = `Cycle ${key}`;
+      document.getElementById('daily-reset-countdown').textContent = countdown;
+    }
+
+    /**
+     * =========================================================================
+     * 6. ACCOUNT UI & AUTHENTICATION HANDLERS
+     * =========================================================================
+     */
+    let authMode = 'login'; // 'login' | 'register'
+
+    function updateAccountUI() {
+      const user = state.currentUser;
+      const headerLabel = document.getElementById('header-account-label');
+      const lobbyUser = document.getElementById('lobby-username');
+      const lobbyAcc = document.getElementById('lobby-acc');
+      const lobbySpeed = document.getElementById('lobby-speed');
+      const lobbyStreak = document.getElementById('lobby-streak');
+      const lobbyCta = document.getElementById('lobby-signin-cta');
+
+      const profileView = document.getElementById('account-profile-view');
+      const authView = document.getElementById('account-auth-view');
+
+      if (!user) {
+        headerLabel.textContent = 'Account';
+        lobbyUser.textContent = 'Guest Cinephile';
+        lobbyAcc.textContent = '—';
+        lobbySpeed.textContent = '—';
+        lobbyStreak.textContent = '0🔥';
+        lobbyCta.textContent = 'Sign In / Create Account';
+        profileView.classList.add('hidden');
+        authView.classList.remove('hidden');
+        return;
+      }
+
+      headerLabel.textContent = `@${user.username}`;
+      lobbyUser.textContent = `@${user.username}`;
+      lobbyCta.textContent = 'View Stats';
+
+      const st = user.stats || { totalAnswered: 0, totalCorrect: 0, totalAnswerTimeSec: 0, dailyStreak: 0, bestDailyScore: 0 };
+      const accPct = st.totalAnswered > 0 ? ((st.totalCorrect / st.totalAnswered) * 100).toFixed(1) + '%' : '—';
+      const avgSecStr = st.totalAnswered > 0 ? (st.totalAnswerTimeSec / st.totalAnswered).toFixed(2) + 's' : '—';
+
+      lobbyAcc.textContent = accPct;
+      lobbySpeed.textContent = avgSecStr;
+      lobbyStreak.textContent = `${st.dailyStreak || 0}🔥`;
+
+      profileView.classList.remove('hidden');
+      authView.classList.add('hidden');
+
+      document.getElementById('profile-username-display').textContent = `@${user.username}`;
+      document.getElementById('profile-sync-badge').textContent = hasFirebaseConfig
+        ? '● Online Cloud Sync Active'
+        : '● Account Saved in Browser (Online-Ready)';
+      document.getElementById('stat-accuracy').textContent = accPct === '—' ? '0.0%' : accPct;
+      document.getElementById('stat-correct-total').textContent = `${st.totalCorrect || 0} / ${st.totalAnswered || 0}`;
+      document.getElementById('stat-avg-speed').textContent = avgSecStr;
+      document.getElementById('stat-daily-streak').textContent = `${st.dailyStreak || 0}🔥`;
+      document.getElementById('stat-best-daily').textContent = `Best: ${(st.bestDailyScore || 0).toLocaleString()}`;
+    }
+
+    function setAuthTab(mode) {
+      authMode = mode;
+      const loginBtn = document.getElementById('tab-login-btn');
+      const regBtn = document.getElementById('tab-register-btn');
+      const userHint = document.getElementById('username-rule-hint');
+      const passHint = document.getElementById('password-rule-hint');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const errBox = document.getElementById('auth-error-msg');
+      errBox.classList.add('hidden');
+
+      if (mode === 'register') {
+        regBtn.className = 'py-2 rounded-lg text-xs font-extrabold bg-lb-surface text-white';
+        loginBtn.className = 'py-2 rounded-lg text-xs font-extrabold text-lb-text hover:text-white';
+        userHint.classList.remove('hidden');
+        passHint.classList.remove('hidden');
+        submitBtn.textContent = 'CREATE ACCOUNT';
+      } else {
+        loginBtn.className = 'py-2 rounded-lg text-xs font-extrabold bg-lb-surface text-white';
+        regBtn.className = 'py-2 rounded-lg text-xs font-extrabold text-lb-text hover:text-white';
+        userHint.classList.add('hidden');
+        passHint.classList.add('hidden');
+        submitBtn.textContent = 'SIGN IN';
+      }
+    }
+
+    document.getElementById('tab-login-btn').addEventListener('click', () => setAuthTab('login'));
+    document.getElementById('tab-register-btn').addEventListener('click', () => setAuthTab('register'));
+    document.getElementById('open-account-btn').addEventListener('click', () => {
+      document.getElementById('account-modal').classList.remove('hidden');
+    });
+    document.getElementById('lobby-signin-cta').addEventListener('click', () => {
+      document.getElementById('account-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-account-modal').addEventListener('click', () => {
+      document.getElementById('account-modal').classList.add('hidden');
+    });
+
+    document.getElementById('sign-out-btn').addEventListener('click', () => {
+      state.currentUser = null;
+      try { localStorage.removeItem(LOCAL_SESSION_KEY); } catch {}
+      updateAccountUI();
+      showToast('Signed out.');
+    });
+
+    document.getElementById('auth-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const usernameInput = document.getElementById('auth-username').value.trim();
+      const passwordInput = document.getElementById('auth-password').value;
+      const errBox = document.getElementById('auth-error-msg');
+
+      const validationErr = validateAccountCredentials(usernameInput, passwordInput, authMode === 'register');
+      if (validationErr) {
+        errBox.textContent = validationErr;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      const pwHash = await hashPasswordHex(passwordInput);
+      const lowerKey = usernameInput.toLowerCase();
+      const localMap = getLocalAccountsMap();
+
+      let cloudAccount = null;
+      if (hasFirebaseConfig && onlineReady && fbDb) {
+        try {
+          const docRef = fbModule.doc(fbDb, 'artifacts', appId, 'public', 'data', 'accounts', lowerKey);
+          const snap = await fbModule.getDoc(docRef);
+          if (snap.exists()) cloudAccount = snap.data();
+        } catch (err) {
+          console.warn('Cloud lookup error:', err);
+        }
+      }
+
+      const existing = cloudAccount || localMap[lowerKey];
+
+      if (authMode === 'register') {
+        if (existing) {
+          errBox.textContent = 'That username is already taken. Try signing in instead.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        const newProfile = createDefaultAccountProfile(usernameInput, pwHash);
+        localMap[lowerKey] = newProfile;
+        saveLocalAccountsMap(localMap);
+        if (hasFirebaseConfig && onlineReady && fbDb) {
+          try {
+            const docRef = fbModule.doc(fbDb, 'artifacts', appId, 'public', 'data', 'accounts', lowerKey);
+            await fbModule.setDoc(docRef, newProfile);
+          } catch {}
+        }
+        state.currentUser = newProfile;
+        try { localStorage.setItem(LOCAL_SESSION_KEY, lowerKey); } catch {}
+        updateAccountUI();
+        document.getElementById('account-modal').classList.add('hidden');
+        document.getElementById('auth-form').reset();
+        showToast(`Welcome to BOXD OUT, @${newProfile.username}!`);
+      } else {
+        if (!existing || existing.passwordHash !== pwHash) {
+          errBox.textContent = 'Invalid username or password.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        state.currentUser = existing;
+        localMap[lowerKey] = existing;
+        saveLocalAccountsMap(localMap);
+        try { localStorage.setItem(LOCAL_SESSION_KEY, lowerKey); } catch {}
+        updateAccountUI();
+        document.getElementById('account-modal').classList.add('hidden');
+        document.getElementById('auth-form').reset();
+        showToast(`Signed in as @${existing.username}!`);
+      }
+    });
+
+    function restoreSavedSession() {
+      try {
+        const savedKey = localStorage.getItem(LOCAL_SESSION_KEY);
+        if (!savedKey) return;
+        const map = getLocalAccountsMap();
+        if (map[savedKey]) {
+          state.currentUser = map[savedKey];
+          updateAccountUI();
+        }
+      } catch {}
+    }
+
+    /**
+     * =========================================================================
+     * 7. GAMEPLAY ENGINE (10-ROUND, ENDLESS & DAILY NICHE BLITZ)
+     * =========================================================================
+     */
+    const DAILY_TIMER_SECONDS = 20;
+
+    function stopRoundTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function startRoundTimer() {
+      stopRoundTimer();
+      if (state.mode !== 'daily') return;
+
+      state.timeRemainingSec = DAILY_TIMER_SECONDS;
+      const fillEl = document.getElementById('reflex-meter-fill');
+      const readoutEl = document.getElementById('reflex-multiplier-readout');
+      hudTimerEl.textContent = `${state.timeRemainingSec.toFixed(1)}s`;
+      fillEl.style.width = '100%';
+      readoutEl.textContent = 'MAX SPEED BONUS (2.0x)';
+
+      state.timerInterval = setInterval(() => {
+        if (state.answeredThisRound) {
+          stopRoundTimer();
+          return;
+        }
+        const elapsed = (performance.now() - state.roundStartMs) / 1000;
+        const rem = Math.max(0, DAILY_TIMER_SECONDS - elapsed);
+        state.timeRemainingSec = rem;
+        hudTimerEl.textContent = `${rem.toFixed(1)}s`;
+
+        const ratio = rem / DAILY_TIMER_SECONDS;
+        fillEl.style.width = `${(ratio * 100).toFixed(1)}%`;
+        const mult = (1 + ratio).toFixed(2);
+        readoutEl.textContent = `SPEED MULTIPLIER: ${mult}x`;
+
+        if (rem <= 0) {
+          stopRoundTimer();
+          handleAnswer(null, true);
+        }
+      }, 80);
+    }
+
+    function startGame(selectedMode) {
+      stopRoundTimer();
+      sfx.init();
+
+      state.mode = selectedMode;
+      state.roundIndex = 0;
+      state.score = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.lives = 3;
+      state.answeredThisRound = false;
+      state.runAnswered = 0;
+      state.runCorrect = 0;
+      state.runTotalTimeSec = 0;
+      state.lifelines = { fiftyFifty: 1, hint: 1 };
+
+      document.getElementById('count-5050').textContent = '1';
+      document.getElementById('count-hint').textContent = '1';
+      document.getElementById('lifeline-5050').disabled = false;
+      document.getElementById('lifeline-hint').disabled = false;
+
+      if (selectedMode === 'standard') {
+        state.totalRounds = 10;
+        state.deck = shuffle(getActiveDeck().items).slice(0, 10);
+        hudLivesBox.classList.add('hidden');
+        hudTimerBox.classList.add('hidden');
+        document.getElementById('reflex-meter-box').classList.add('hidden');
+        document.getElementById('game-mode-label').textContent = '10-ROUND SHOW';
+      } else if (selectedMode === 'endless') {
+        state.totalRounds = Infinity;
+        state.deck = shuffle(getActiveDeck().items);
+        hudLivesBox.classList.remove('hidden');
+        hudTimerBox.classList.add('hidden');
+        document.getElementById('reflex-meter-box').classList.add('hidden');
+        document.getElementById('game-mode-label').textContent = 'ENDLESS MARATHON';
+      } else if (selectedMode === 'daily') {
+        const cycleKey = getDailyCycleKeyEST();
+        state.totalRounds = 5;
+        state.deck = seededShuffle(NICHE_DAILY_POOL, `boxd-daily-${cycleKey}`).slice(0, 5);
+        hudLivesBox.classList.add('hidden');
+        hudTimerBox.classList.remove('hidden');
+        document.getElementById('reflex-meter-box').classList.remove('hidden');
+        document.getElementById('game-mode-label').textContent = `DAILY BLITZ • ${cycleKey}`;
+        subscribeToDailyStandings(cycleKey);
+      }
+
+      updateGameDeckHeader();
+      updateHUD();
+
+      screenStart.classList.add('hidden');
+      screenSummary.classList.add('hidden');
+      screenGame.classList.remove('hidden');
+      hudStatsEl.classList.remove('hidden');
+      hudStatsEl.classList.add('flex');
+
+      loadRound();
+    }
+
+    function updateHUD() {
+      hudRoundEl.textContent = state.mode === 'standard'
+        ? `${Math.min(state.roundIndex + 1, state.totalRounds)}/${state.totalRounds}`
+        : state.mode === 'daily'
+          ? `${Math.min(state.roundIndex + 1, 5)}/5`
+          : `#${state.roundIndex + 1}`;
+
+      hudStreakEl.textContent = `${state.streak}🔥`;
+      hudScoreEl.textContent = state.score.toLocaleString();
+      hudLivesEl.textContent = '♥'.repeat(Math.max(0, state.lives)) + '♡'.repeat(Math.max(0, 3 - state.lives));
+    }
+
+    function formatReviewWithRedaction(rawQuote, movieTitle) {
+      const safeTitle = (movieTitle || 'THIS FILM').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const titleRegex = new RegExp(safeTitle, 'gi');
+      let formatted = rawQuote.replace(titleRegex, '<span class="redact-pill">[REDACTED]</span>');
+      if (!formatted.includes('[REDACTED]')) {
+        formatted = `${formatted} <span class="redact-pill">[REDACTED]</span>`;
+      }
+      return `“${formatted}”`;
+    }
+
+    function buildFourOptions(correctMovie) {
+      const candidates = [...MOVIE_POOL, ...NICHE_DAILY_POOL, ...getActiveDeck().items]
+        .map(m => m.title)
+        .filter((t, idx, arr) => t && t.toLowerCase() !== correctMovie.title.toLowerCase() && arr.findIndex(x => x.toLowerCase() === t.toLowerCase()) === idx);
+
+      const distractors = shuffle(candidates).slice(0, 3);
+      return shuffle([
+        { title: correctMovie.title, year: correctMovie.year, isCorrect: true },
+        ...distractors.map(title => ({ title, year: '', isCorrect: false }))
+      ]);
+    }
+
+    function loadRound() {
+      // Refill endless deck seamlessly if needed
+      if (state.mode === 'endless' && state.roundIndex >= state.deck.length) {
+        state.deck = state.deck.concat(shuffle(getActiveDeck().items));
+      }
+
+      const item = state.deck[state.roundIndex];
+      if (!item) {
+        finishGame();
+        return;
+      }
+
+      state.currentQuestion = item;
+      state.answeredThisRound = false;
+      state.currentOptions = buildFourOptions(item);
+
+      document.getElementById('reveal-panel').classList.add('hidden');
+      document.getElementById('hint-banner').classList.add('hidden');
+
+      const author = item.author || 'cinephile';
+      const initials = author.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'LB';
+      document.getElementById('rev-avatar').textContent = initials;
+      document.getElementById('rev-author').textContent = `@${author}`;
+      document.getElementById('rev-year-badge').textContent = item.year ? `${item.year}` : '';
+      document.getElementById('rev-stars').textContent = item.rating || '★★★★½';
+      document.getElementById('rev-likes').textContent = item.likes || '1,024';
+      document.getElementById('rev-quote').innerHTML = formatReviewWithRedaction(item.quote, item.title);
+
+      const optGrid = document.getElementById('options-grid');
+      optGrid.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D'];
+
+      state.currentOptions.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.index = String(idx);
+        btn.className = 'option-btn w-full text-left p-3 sm:p-4 rounded-xl bg-lb-surface border border-lb-border flex items-center gap-2 sm:gap-3.5 shadow-md';
+        btn.innerHTML = `
+          <span class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-lb-bg border border-lb-border flex items-center justify-center font-black text-[11px] sm:text-xs text-lb-light shrink-0">${letters[idx]}</span>
+          <span class="font-bold text-xs sm:text-base text-white leading-snug line-clamp-2">${opt.title}</span>
+        `;
+        btn.addEventListener('click', () => handleAnswer(idx, false));
+        optGrid.appendChild(btn);
+      });
+
+      updateHUD();
+      state.roundStartMs = performance.now();
+      if (state.mode === 'daily') {
+        startRoundTimer();
+      }
+    }
+
+    function handleAnswer(chosenIndex, timedOut = false) {
+      if (state.answeredThisRound) return;
+      state.answeredThisRound = true;
+      stopRoundTimer();
+
+      const elapsedSec = Math.max(0.15, (performance.now() - state.roundStartMs) / 1000);
+      state.runAnswered += 1;
+      state.runTotalTimeSec += elapsedSec;
+
+      const isCorrect = !timedOut && chosenIndex !== null && state.currentOptions[chosenIndex]?.isCorrect;
+      const buttons = document.querySelectorAll('.option-btn');
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        const opt = state.currentOptions[idx];
+        if (opt.isCorrect) {
+          btn.classList.remove('bg-lb-surface', 'border-lb-border');
+          btn.classList.add('bg-lb-green/20', 'border-lb-green', 'ring-2', 'ring-lb-green/50');
+        } else if (idx === chosenIndex && !isCorrect) {
+          btn.classList.remove('bg-lb-surface', 'border-lb-border');
+          btn.classList.add('bg-rose-500/20', 'border-rose-500');
+        } else {
+          btn.classList.add('opacity-45');
+        }
+      });
+
+      const revealPanel = document.getElementById('reveal-panel');
+      const revealStatus = document.getElementById('reveal-status');
+      const revealDetail = document.getElementById('reveal-detail');
+      const nextBtn = document.getElementById('next-round-btn');
+
+      if (isCorrect) {
+        state.runCorrect += 1;
+        state.streak += 1;
+        if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+        let pointsEarned = 100 + Math.min((state.streak - 1) * 25, 200);
+        let speedNote = '';
+
+        if (state.mode === 'daily') {
+          const speedRatio = Math.max(0, (DAILY_TIMER_SECONDS - elapsedSec) / DAILY_TIMER_SECONDS);
+          const multiplier = 1 + speedRatio; // 1.0x up to 2.0x
+          const reflexBonus = Math.round(speedRatio * 150);
+          pointsEarned = Math.round((150 + reflexBonus) * multiplier);
+          speedNote = ` • ${elapsedSec.toFixed(1)}s (${multiplier.toFixed(2)}x speed!)`;
+        }
+
+        state.score += pointsEarned;
+        sfx.correct(state.streak);
+        if (state.streak >= 3) launchConfetti(40);
+
+        revealStatus.textContent = `✓ Spot On! +${pointsEarned.toLocaleString()} pts${speedNote}`;
+        revealStatus.className = 'text-base sm:text-lg font-black text-lb-green';
+        revealDetail.textContent = `It was ${state.currentQuestion.title}${state.currentQuestion.year ? ` (${state.currentQuestion.year})` : ''} — ${state.currentQuestion.genre}.`;
+      } else {
+        state.streak = 0;
+        if (state.mode === 'endless') {
+          state.lives -= 1;
+        }
+        sfx.wrong();
+
+        revealStatus.textContent = timedOut ? '⏱ Time’s Up!' : '✕ Not Quite!';
+        revealStatus.className = 'text-base sm:text-lg font-black text-rose-400';
+        revealDetail.textContent = `The movie was ${state.currentQuestion.title}${state.currentQuestion.year ? ` (${state.currentQuestion.year})` : ''} (${state.currentQuestion.genre}).`;
+      }
+
+      const isFinalRound =
+        (state.mode === 'standard' && state.roundIndex + 1 >= state.totalRounds) ||
+        (state.mode === 'daily' && state.roundIndex + 1 >= 5) ||
+        (state.mode === 'endless' && state.lives <= 0);
+
+      nextBtn.textContent = isFinalRound ? 'SEE FINAL TALLY →' : 'NEXT REVIEW →';
+      updateHUD();
+      revealPanel.classList.remove('hidden');
+    }
+
+    function advanceRound() {
+      if (!state.answeredThisRound) return;
+      const shouldEnd =
+        (state.mode === 'standard' && state.roundIndex + 1 >= state.totalRounds) ||
+        (state.mode === 'daily' && state.roundIndex + 1 >= 5) ||
+        (state.mode === 'endless' && state.lives <= 0);
+
+      if (shouldEnd) {
+        finishGame();
+        return;
+      }
+
+      state.roundIndex += 1;
+      loadRound();
+    }
+
+    async function finishGame() {
+      stopRoundTimer();
+      sfx.fanfare();
+      launchConfetti(85);
+
+      const accuracyPct = state.runAnswered > 0
+        ? Math.round((state.runCorrect / state.runAnswered) * 100)
+        : 0;
+      const avgSec = state.runAnswered > 0
+        ? state.runTotalTimeSec / state.runAnswered
+        : 0;
+
+      const isDaily = state.mode === 'daily';
+      const cycleKey = isDaily ? getDailyCycleKeyEST() : null;
+
+      await persistAccountAndDailyScore(state.score, accuracyPct, avgSec, isDaily, cycleKey);
+
+      screenGame.classList.add('hidden');
+      hudStatsEl.classList.add('hidden');
+      hudStatsEl.classList.remove('flex');
+      screenSummary.classList.remove('hidden');
+
+      document.getElementById('summary-title').textContent = isDaily
+        ? `Daily Niche Blitz • ${cycleKey}`
+        : state.mode === 'endless'
+          ? 'Endless Run Complete'
+          : '10-Round Show Complete';
+
+      let rank = '🎬 Local Theater Regular';
+      let sub = 'Solid screening room instincts. Ready for another reel?';
+      if (accuracyPct >= 90) {
+        rank = '🏆 Criterion Vault Archivist';
+        sub = 'Uncanny recall across deep cuts and main-stage hits alike.';
+      } else if (accuracyPct >= 70) {
+        rank = '⭐ Festival Programmer';
+        sub = 'Sharp taste and quick instincts under the stage lights.';
+      } else if (accuracyPct >= 50) {
+        rank = '🍿 Weekend Matinee Fan';
+        sub = 'Good ear for plot beats and review clues.';
+      }
+
+      document.getElementById('summary-rank').textContent = rank;
+      document.getElementById('summary-subtitle').textContent = isDaily
+        ? `Avg answer time: ${avgSec.toFixed(1)}s • Faster answers earn higher Krillion-style multipliers.`
+        : sub;
+
+      document.getElementById('summary-score').textContent = state.score.toLocaleString();
+      document.getElementById('summary-accuracy').textContent = `${accuracyPct}%`;
+      document.getElementById('summary-streak').textContent = `${state.bestStreak}🔥`;
+
+      const standingsBox = document.getElementById('daily-standings-box');
+      if (isDaily) {
+        standingsBox.classList.remove('hidden');
+        renderDailyStandings(cycleKey);
+      } else {
+        standingsBox.classList.add('hidden');
+      }
+    }
+
+    function renderDailyStandings(cycleKey) {
+      document.getElementById('standings-cycle-key').textContent = cycleKey;
+      const listEl = document.getElementById('standings-list');
+      const rankSummaryEl = document.getElementById('standings-rank-summary');
+
+      // Strictly real account scores only—zero placeholder entries
+      const rows = [...liveDailyStandings].sort((a, b) => b.score - a.score || (a.avgSec || 99) - (b.avgSec || 99));
+      listEl.innerHTML = '';
+
+      if (rows.length === 0) {
+        rankSummaryEl.textContent = 'First real account score in today’s cycle!';
+        listEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-lb-card border border-lb-border text-xs text-lb-text text-center">
+            No other signed-in account scores recorded for <strong class="text-white">${cycleKey}</strong> yet. Create or sign into an account to lock your official standing!
+          </div>
+        `;
+        return;
+      }
+
+      const activeHandle = state.currentUser ? state.currentUser.username.toLowerCase() : null;
+      const myIdx = activeHandle ? rows.findIndex(r => r.username.toLowerCase() === activeHandle) : -1;
+
+      if (myIdx >= 0) {
+        const rankNum = myIdx + 1;
+        const playersAtOrBelow = rows.filter(r => Number(r.score) <= Number(rows[myIdx].score)).length;
+        const percentile = Math.max(1, Math.min(100, Math.round((playersAtOrBelow / rows.length) * 100)));
+        rankSummaryEl.innerHTML = `Rank #${rankNum} of ${rows.length} • <span class="text-lb-green">${percentile}th Percentile</span>`;
+      } else {
+        rankSummaryEl.textContent = `${rows.length} Real Account${rows.length === 1 ? '' : 's'} on Today’s Board (Sign in to save yours)`;
+      }
+
+      rows.forEach((row, idx) => {
+        const isMe = activeHandle && row.username.toLowerCase() === activeHandle;
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        const rowPlayersAtOrBelow = rows.filter(r => Number(r.score) <= Number(row.score)).length;
+        const rowPercentile = Math.max(1, Math.min(100, Math.round((rowPlayersAtOrBelow / rows.length) * 100)));
+        const item = document.createElement('div');
+        item.className = `w-full px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-xs sm:text-sm ${
+          isMe
+            ? 'bg-lb-green/15 border-lb-green text-white font-bold'
+            : 'bg-lb-card border-lb-border text-lb-light'
+        }`;
+        item.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="font-black w-7 text-center shrink-0">${medal}</span>
+            <span class="truncate">@${row.username}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-lb-surface text-lb-blue font-extrabold shrink-0">${rowPercentile}th %ile</span>
+            ${isMe ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-lb-green text-lb-bg font-black shrink-0">YOU</span>' : ''}
+          </div>
+          <div class="flex items-center gap-3 shrink-0 tabular-nums">
+            <span class="text-xs text-lb-text">${typeof row.avgSec === 'number' ? row.avgSec.toFixed(1) + 's avg' : ''}</span>
+            <span class="font-black text-lb-orange">${Number(row.score).toLocaleString()} pts</span>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 8. LIFELINES & LETTERBOXD RSS IMPORTER
+     * =========================================================================
+     */
+    document.getElementById('lifeline-5050').addEventListener('click', () => {
+      if (state.answeredThisRound || state.lifelines.fiftyFifty <= 0) return;
+      state.lifelines.fiftyFifty -= 1;
+      document.getElementById('count-5050').textContent = '0';
+      document.getElementById('lifeline-5050').disabled = true;
+      sfx.lifeline();
+
+      const wrongIndices = state.currentOptions
+        .map((opt, idx) => (!opt.isCorrect ? idx : -1))
+        .filter(idx => idx !== -1);
+      const hideTwo = shuffle(wrongIndices).slice(0, 2);
+      const buttons = document.querySelectorAll('.option-btn');
+      hideTwo.forEach(idx => {
+        buttons[idx].disabled = true;
+        buttons[idx].classList.add('opacity-20', 'pointer-events-none', 'line-through');
+      });
+    });
+
+    document.getElementById('lifeline-hint').addEventListener('click', () => {
+      if (state.answeredThisRound || state.lifelines.hint <= 0 || !state.currentQuestion) return;
+      state.lifelines.hint -= 1;
+      document.getElementById('count-hint').textContent = '0';
+      document.getElementById('lifeline-hint').disabled = true;
+      sfx.lifeline();
+
+      const yr = state.currentQuestion.year ? ` (${state.currentQuestion.year})` : '';
+      document.getElementById('hint-text').textContent = `${state.currentQuestion.genre || 'Cinema'}${yr}`;
+      document.getElementById('hint-banner').classList.remove('hidden');
+    });
+
+    const SAMPLE_RSS_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Letterboxd - sample_cinephile</title>
+    <item>
+      <title>Parasite, 2019 - ★★★★★</title>
+      <description><![CDATA[<p>A razor-sharp look at class and survival where every shift in tone hits like a trapdoor. Parasite is unforgettable.</p>]]></description>
+    </item>
+    <item>
+      <title>Portrait of a Lady on Fire, 2019 - ★★★★★</title>
+      <description><![CDATA[<p>Quiet coastal light and stolen glances that carry more weight than speeches. Portrait of a Lady on Fire lingers for days.</p>]]></description>
+    </item>
+    <item>
+      <title>The Thing, 1982 - ★★★★½</title>
+      <description><![CDATA[<p>Frozen isolation and pure distrust in every shadow. The Thing remains a masterclass in tension.</p>]]></description>
+    </item>
+    <item>
+      <title>Past Lives, 2023 - ★★★★★</title>
+      <description><![CDATA[<p>Tender, bittersweet, and painfully real from start to finish. Past Lives captures what might have been.</p>]]></description>
+    </item>
+  </channel>
+</rss>`;
+
+    function parseLetterboxdRssXml(xmlText, sourceLabel = 'RSS Feed') {
+      const parser = new DOMParser();
+      const docXml = parser.parseFromString(xmlText, 'text/xml');
+      const items = Array.from(docXml.querySelectorAll('item'));
+      const parsed = [];
+
+      items.forEach((node, i) => {
+        const rawTitle = (node.querySelector('title')?.textContent || '').trim();
+        const rawDesc = (node.querySelector('description')?.textContent || '').trim();
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = rawDesc;
+        const cleanQuote = (tempDiv.textContent || '').replace(/\s+/g, ' ').trim();
+
+        if (!rawTitle || cleanQuote.length < 15) return;
+
+        // Extract movie title before comma or dash
+        const titlePart = rawTitle.split(/\s+-\s+|\s*,\s*\d{4}/)[0].trim();
+        const yearMatch = rawTitle.match(/\b(19\d\d|20\d\d)\b/);
+        const starMatch = rawTitle.match(/★½?|★+/);
+
+        if (titlePart) {
+          parsed.push({
+            title: titlePart,
+            year: yearMatch ? Number(yearMatch[1]) : '',
+            genre: 'Letterboxd RSS Entry',
+            author: sourceLabel.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 18) || 'rss_member',
+            rating: starMatch ? starMatch[0] : '★★★★',
+            likes: String(250 + i * 73),
+            quote: cleanQuote.slice(0, 260)
+          });
+        }
+      });
+
+      return parsed;
+    }
+
+    function activateImportedDeck(parsedItems, label) {
+      if (!parsedItems || parsedItems.length < 2) {
+        document.getElementById('rss-status').innerHTML =
+          '<span class="text-rose-400 font-bold">Could not find enough valid film reviews in that feed (need at least 2).</span>';
+        return;
+      }
+
+      state.importedDeck = {
+        id: 'imported_rss',
+        name: `RSS: ${label}`,
+        icon: '📡',
+        badge: 'LIVE RSS',
+        description: `Imported ${parsedItems.length} reviews from Letterboxd RSS.`,
+        items: parsedItems
+      };
+      state.activeDeckId = 'imported_rss';
+      renderDeckSelectors();
+      updateGameDeckHeader();
+      document.getElementById('rss-status').innerHTML =
+        `<span class="text-lb-green font-bold">✓ Loaded ${parsedItems.length} reviews! Deck switched to RSS: ${label}.</span>`;
+      showToast(`Imported ${parsedItems.length} reviews from ${label}!`);
+    }
+
+    function buildRssUrl(inputVal) {
+      const trimmed = (inputVal || '').trim();
+      if (!trimmed) return '';
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      const cleanUser = trimmed.replace(/^@/, '').replace(/\/+$/, '');
+      return `https://letterboxd.com/${cleanUser}/rss/`;
+    }
+
+    async function fetchRssWithFallback(rawInput) {
+      const targetUrl = buildRssUrl(rawInput);
+      const statusEl = document.getElementById('rss-status');
+      if (!targetUrl) {
+        statusEl.innerHTML = '<span class="text-rose-400 font-bold">Please enter a Letterboxd username or RSS URL.</span>';
+        return;
+      }
+
+      const proxies = [
+        { name: 'AllOrigins', url: `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}` },
+        { name: 'CorsProxy', url: `https://corsproxy.io/?${encodeURIComponent(targetUrl)}` },
+        { name: 'CodeTabs', url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}` }
+      ];
+
+      for (let i = 0; i < proxies.length; i++) {
+        statusEl.innerHTML = `<span class="text-lb-blue font-semibold">Fetching RSS (${i + 1}/${proxies.length} via ${proxies[i].name})...</span>`;
+        try {
+          const resp = await fetch(proxies[i].url);
+          if (!resp.ok) continue;
+          const text = await resp.text();
+          if (text && (text.includes('<rss') || text.includes('<item'))) {
+            const parsed = parseLetterboxdRssXml(text, rawInput.replace(/^https?:\/\//i, '').split('/')[0] || 'RSS');
+            if (parsed.length >= 2) {
+              activateImportedDeck(parsed, rawInput.replace(/^https?:\/\//i, '').split('/')[0] || 'Letterboxd');
+              return;
+            }
+          }
+        } catch {}
+      }
+
+      statusEl.innerHTML =
+        '<span class="text-amber-300 font-semibold">Network proxies blocked the request. Click “Paste Raw RSS XML” above or try the Sample Feed.</span>';
+    }
+
+    document.getElementById('open-rss-btn').addEventListener('click', () => {
+      document.getElementById('rss-modal').classList.remove('hidden');
+    });
+    document.getElementById('lobby-rss-shortcut').addEventListener('click', () => {
+      document.getElementById('rss-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-rss-modal').addEventListener('click', () => {
+      document.getElementById('rss-modal').classList.add('hidden');
+    });
+    document.getElementById('rss-fetch-btn').addEventListener('click', () => {
+      fetchRssWithFallback(document.getElementById('rss-input').value);
+    });
+    document.getElementById('rss-sample-btn').addEventListener('click', () => {
+      const parsed = parseLetterboxdRssXml(SAMPLE_RSS_XML, 'sample_cinephile');
+      activateImportedDeck(parsed, 'sample_cinephile');
+    });
+    document.getElementById('rss-toggle-raw-btn').addEventListener('click', () => {
+      document.getElementById('rss-raw-box').classList.toggle('hidden');
+    });
+    document.getElementById('rss-parse-raw-btn').addEventListener('click', () => {
+      const xml = document.getElementById('rss-raw-textarea').value;
+      const parsed = parseLetterboxdRssXml(xml, 'custom_xml');
+      activateImportedDeck(parsed, 'custom_xml');
+    });
+
+    /**
+     * =========================================================================
+     * 9. NAVIGATION, KEYBOARD SHORTCUTS & INITIALIZATION
+     * =========================================================================
+     */
+    function goToLobby() {
+      stopRoundTimer();
+      screenGame.classList.add('hidden');
+      screenSummary.classList.add('hidden');
+      hudStatsEl.classList.add('hidden');
+      hudStatsEl.classList.remove('flex');
+      screenStart.classList.remove('hidden');
+      updateDailyCycleLabels();
+      renderDeckSelectors();
+    }
+
+    document.getElementById('brand-home-btn').addEventListener('click', goToLobby);
+    document.getElementById('quit-to-lobby-btn').addEventListener('click', goToLobby);
+    document.getElementById('summary-change-mode-btn').addEventListener('click', goToLobby);
+
+    document.getElementById('game-change-deck-btn').addEventListener('click', () => {
+      renderDeckSelectors();
+      document.getElementById('deck-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-deck-modal').addEventListener('click', () => {
+      document.getElementById('deck-modal').classList.add('hidden');
+    });
+
+    document.getElementById('start-standard-btn').addEventListener('click', () => startGame('standard'));
+    document.getElementById('start-endless-btn').addEventListener('click', () => startGame('endless'));
+    document.getElementById('start-daily-btn').addEventListener('click', () => startGame('daily'));
+    document.getElementById('next-round-btn').addEventListener('click', advanceRound);
+    document.getElementById('summary-play-again-btn').addEventListener('click', () => startGame(state.mode));
+
+    const soundBtn = document.getElementById('sound-toggle-btn');
+    soundBtn.addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      soundBtn.textContent = sfx.enabled ? '🔊' : '🔇';
+      if (sfx.enabled) sfx.tone(523.25, 'sine', 0.12, 0, 0.1);
+    });
+
+    document.addEventListener('keydown', e => {
+      if (screenGame.classList.contains('hidden')) return;
+      const key = e.key.toUpperCase();
+      const map = { A: 0, '1': 0, B: 1, '2': 1, C: 2, '3': 2, D: 3, '4': 3 };
+
+      if (!state.answeredThisRound && key in map) {
+        const idx = map[key];
+        const btn = document.querySelectorAll('.option-btn')[idx];
+        if (btn && !btn.disabled) {
+          handleAnswer(idx, false);
+        }
+      } else if (state.answeredThisRound && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        advanceRound();
+      }
+    });
+
+    // Startup initialization
+    restoreSavedSession();
+    renderDeckSelectors();
+    updateDailyCycleLabels();
+    updateAccountUI();
+    refreshLocalDailyStandings(getDailyCycleKeyEST());
+
+    if (window.__BOXD_FB__) {
+      initOnlineBackend();
+    } else {
+      window.addEventListener('boxd-fb-ready', initOnlineBackend, { once: true });
+    }
+
+    setInterval(updateDailyCycleLabels, 30000);
+  </script>
+</body>
+</html>
